@@ -1,0 +1,346 @@
+    <title>Kein Bier mit Nazis</title>
+    <link href="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf" rel="stylesheet">
+    <style>
+        :root {
+            --darkgreen: #002808; --yellow: #e9b628;
+            --purple: #8300e9; --red: #e42441; --white: #ffffff;
+        }
+        * { box-sizing: border-box; touch-action: manipulation; -webkit-user-select: none; }
+        
+        html, body { 
+            background-color: var(--darkgreen); 
+            margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; 
+            overflow: hidden; position: fixed;
+            color: var(--white); font-family: 'Alata-Regular', sans-serif;
+        }
+
+        #bg-video {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; z-index: -1;
+        }
+
+        #ui-bar { 
+            position: absolute; top: 15px; left: 0; width: 100%; 
+            display: flex; justify-content: space-evenly; align-items: center; 
+            z-index: 1500; pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,1); font-size: 1.2rem;
+        }
+
+        #game-wrapper { 
+            position: relative; width: 100%; height: 100%; 
+            background: transparent !important; overflow: hidden; 
+        }
+        
+        canvas { width: 100%; height: 100%; display: block; background: transparent !important; }
+
+        #footer-controls {
+            position: absolute; bottom: 0; left: 0; width: 100%; 
+            display: flex; justify-content: space-evenly; align-items: flex-end; 
+            padding: 20px 10px; padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            z-index: 1000; pointer-events: none;
+        }
+        
+        .action-btn {
+            pointer-events: auto; flex: 1; height: 85px; margin: 0 5px; border-radius: 20px;
+            border: 3px solid rgba(255,255,255,0.4); font-family: 'Alata'; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; 
+            font-weight: bold; font-size: 0.8rem; transition: transform 0.1s;
+        }
+        .action-btn:active { transform: scale(0.85); filter: brightness(1.4); }
+        
+        .btn-refuse { background-color: rgba(228, 36, 65, 0.9); color: white; }
+        .btn-discuss { background-color: rgba(233, 182, 40, 0.9); color: var(--darkgreen); }
+        .btn-toast { background-color: rgba(131, 0, 233, 0.9); color: white; }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 40, 8, 0.97); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center; z-index: 2000; padding: 25px;
+        }
+        .hidden { display: none !important; }
+        .btn-main { padding: 15px 35px; border-radius: 40px; background: var(--yellow); border: none; font-family: 'Alata-Regular'; font-size: 1.4rem; cursor: pointer; font-weight: bold; color: var(--darkgreen); }
+        
+        /* Instruktions-Styling */
+        .instr-row { display: flex; align-items: center; gap: 15px; margin: 10px 0; width: 100%; max-width: 400px; text-align: left; }
+        .instr-icon { width: 50px; height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+
+        #mistakes-content { text-align: left; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 10px; width: 100%; max-height: 180px; overflow-y: auto; margin: 10px 0; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <video id="bg-video" autoplay loop muted playsinline>
+        <source src="https://jeff-dich.de/wp-content/uploads/Kneipe-2.mp4" type="video/mp4">
+    </video>
+
+    <audio id="music-bg" src="https://jeff-dich.de/wp-content/uploads/keinbiermitnazistrack_leiser.mp3" loop></audio>
+    <audio id="snd-refuse" src="https://jeff-dich.de/wp-content/uploads/jeff-dich.mp3"></audio>
+    <audio id="snd-discuss" src="https://jeff-dich.de/wp-content/uploads/blabla.mp3"></audio>
+    <audio id="snd-toast" src="https://jeff-dich.de/wp-content/uploads/prost.mp3"></audio>
+    <audio id="snd-fail" src="https://jeff-dich.de/wp-content/uploads/fehler.mp3"></audio>
+    <audio id="snd-win" src="https://jeff-dich.de/wp-content/uploads/gewonnen.mp3"></audio>
+    <audio id="snd-loss" src="https://jeff-dich.de/wp-content/uploads/gameover.mp3"></audio>
+
+    <div id="game-wrapper">
+        <div id="ui-bar">
+            <div>❤️ <span id="score">100</span>%</div>
+            <div>⏳ <span id="timer">60</span>s</div>
+            <div>🏆 <span id="points">0</span></div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="start-screen" class="overlay">
+            <h1 style="color: var(--yellow); font-size: 2.2rem; margin: 0;">🛑🍻</h1>
+            <h1 style="color: var(--yellow); font-size: 2.2rem; margin: 0;">Kein Bier mit Nazis</h1>
+            <p style="font-size: 1.1rem;margin-bottom: 20px;">Haltung zeigen am Tresen!<br>
+            Menschenverachtende Sprüche? Werden abgelehnt! <br>
+			Grauzonen? Werden beleuchtet! <br>
+			Nettes & Lustiges: Anstoßen! <br>
+			</p>
+            <button class="btn-main" id="toInstrBtn">ALLES KLAR, LOS!</button>
+        </div>
+
+        <div id="instr-screen" class="overlay hidden">
+            <h4 style="color: var(--yellow); margin-bottom: 10px;">Reagiere, bevor die Sprüche den Tresen erreichen!</h4>
+            
+   <div class="instr-row">
+                <div class="instr-icon" style="background: var(--red);">✘</div>
+                <div><b>JEFF DICH <br></b>Nazi-Spruch: Ablehnen</div>
+            </div>
+            <div class="instr-row">
+                <div class="instr-icon" style="background: var(--yellow); color: var(--darkgreen);">💬</div>
+                <div><b>REDEN <br></b>Grauzone: Diskutieren</div>
+            </div>
+            <div class="instr-row">
+                <div class="instr-icon" style="background: var(--purple);">🍺</div>
+                <div><b>PROST <br> </b>Alles Andere: Anstoßen</div>
+            </div>
+				<h4 margin-bottom: 20px;"> </h4>
+            <button class="btn-main" id="startBtn">SPIEL STARTEN</button>
+        </div>
+
+        <div id="end-screen" class="overlay hidden">
+            <h4 id="end-title" style="color: var(--yellow);">Auswertung</h4>
+			      <div id="end-smiley" style="font-size: 2rem; margin: 10px;"></div>
+			<h5 id="end-stats" style="color: var(--yellow);"></h5>      
+            
+            <div id="mistakes-container" class="hidden" style="width: 100%;">
+                <small>Besser wäre:</small>
+                <div id="mistakes-content"></div>
+				<p id="end-text" style="line-height: 1.4;"></p>
+				</div>
+                        <button class="btn-main" onclick="location.reload()">NEUSTART</button>
+            <p style="font-size: 1.1rem; margin-top: 20px;"><a href="https://jeff-dich.de/games/kein-bier-mit-nazis/wir-muessen-reden/" style="color: var(--yellow); text-decoration: none; border-bottom: 1px solid var(--yellow);">Mehr darüber erfahren!</a></p>
+        </div>
+
+        <div id="footer-controls">
+            <button class="action-btn btn-refuse" id="btn-refuse">🛑 JEFF DICH</button>
+            <button class="action-btn btn-discuss" id="btn-discuss">💬 REDEN</button>
+            <button class="action-btn btn-toast" id="btn-toast">🍺 PROST</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        let w, h, haltung = 100, points = 0, timeLeft = 60, gameActive = false;
+        let guests = [], mistakes = [], effects = [], mugState = 'idle', mugTimer = 0;
+        let spawnTimer, clockTimer;
+        const typeEmoji = { nazi: "💩", problematic: "🧐", friend: "😃" };
+        const actionEmoji = { refuse: "🛑", discuss: "💬", toast: "🍻" };
+        const imgs = { player: new Image(), nazi: new Image(), problematic: new Image(), friend: new Image() };
+        // imgs.player.src = 'krug_spieler.png';
+        // imgs.nazi.src = 'nazi.png';
+        // imgs.problematic.src = 'problem.png';
+        // imgs.friend.src = 'freund.png';
+
+        const quotesPool = {
+            nazi: ["Deutschland den Deutschen!", "Überfremdung stoppen!", "Lügenpresse!", "Volksverräter!", "Umvolkung!", "Echte Deutsche!", "Reinheit bewahren!", "Die gehören nicht hierher!", "Zurück in eure Heimat!", "Remigration jetzt!", "Nationale Reinheit!", "Asylanten raus!", "Wir sind das Volk!"],
+            problematic: ["Das wird man ja wohl noch sagen dürfen!", "Früher war alles besser!", "Die da oben...", "Wir schaffen das nicht!", "Heimat bewahren!", "Unsere Kultur schützen!", "Ich bin ja kein Rassist, aber...", "Man muss auch mal Klartext reden!", "Politisch korrekt sein nervt!", "Nicht alle, aber viele...", "Die Anderen!", "Echte Probleme ansprechen!", "Gesunder Menschenverstand!", "Natürliche Ordnung!", "Wir zuerst!", "Grenzen dicht!", "Besorgte Bürger!", "Nationale Identität!", "Tradition erhalten!", "Das Volk entscheidet!"],
+            friend: ["Vielfalt bereichert!", "Gleiche Rechte für alle!", "Gemeinsam sind wir stark!", "Respekt verbindet!", "Menschenrechte sind unteilbar!", "Demokratie lebt von Teilhabe!", "Wir lassen niemanden zurück!", "Alle gehören dazu!", "Zusammenhalt statt Ausgrenzung!", "Offenheit leben!", "Solidarität zeigen!", "Miteinander reden!", "Jede Stimme zählt!", "Menschenwürde achten!", "Brücken bauen, keine Mauern!", "Demokratie ist Vielfalt!", "Respekt macht stark!", "Toleranz leben!", "Unterschiede machen uns reicher!", "Prost!"]
+        };
+
+        class Effect {
+            constructor(x, y, text, isScore = false, color = "white") {
+                this.x = x; this.y = y; this.text = text;
+                this.isScore = isScore; this.color = color;
+                this.alpha = 1.0; this.life = 60;
+                this.vy = isScore ? -3 : -5;
+                this.vx = (Math.random() - 0.5) * 4;
+            }
+            update() {
+                this.y += this.vy; this.x += this.vx;
+                this.alpha -= 0.02; this.life--;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.font = this.isScore ? "bold 36px Alata" : "52px Alata";
+                ctx.fillStyle = this.color;
+                ctx.textAlign = "center";
+                ctx.shadowBlur = 10; ctx.shadowColor = "black";
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+
+        function playSound(id) {
+            const a = document.getElementById(id);
+            if(a) { a.currentTime = 0; a.play().catch(()=>{}); }
+        }
+
+        class Guest {
+            constructor() {
+                const r = Math.random();
+                this.type = r < 0.3 ? 'nazi' : (r < 0.6 ? 'problematic' : 'friend');
+                this.y = -200;                
+                // SPEED CONTROL (PARAMETER FÜR FALLGESCHWINDIGKEIT)
+                // Wert gesenkt für langsamere Bewegung (vorher ca. 2.2 - 4.3)
+                this.speed = (h / 800) * (1.1 + Math.random() * 1.5);                 
+                this.interacted = false;
+                this.quote = quotesPool[this.type][Math.floor(Math.random() * quotesPool[this.type].length)];
+            }
+            update() { this.y += this.speed; }
+            draw() {
+    const img = imgs[this.type];
+    const imgH = h * 0.22;
+
+    // 1. Gast-Bild oder farbiger Block zeichnen
+   //  if(img.complete && img.naturalWidth > 0) { 
+   //      ctx.drawImage(img, 0, this.y, w, imgH); 
+   //  } else { 
+   //      ctx.fillStyle = this.type === 'nazi' ? "var(--red)" : (this.type === 'problematic' ? "var(--yellow)" : "var(--purple)");
+  //       ctx.fillRect(0, this.y, w, imgH * 0.8);
+  //   }
+
+    // 2. Text-Eigenschaften vorbereiten
+    ctx.font = `bold ${Math.max(18, h/35)}px Alata`;
+    ctx.textAlign = "center";
+    const textWidth = ctx.measureText(this.quote).width;
+
+    // 3. DER HINTERGRUND-BALKEN (Transparent)
+    // Hier setzen wir die Farbe EXPLIZIT neu, damit sie nicht weiß vom letzten Text bleibt
+    ctx.fillStyle = "rgba(0, 40, 8, 0.4)"; // 0.4 sorgt für eine leichte, transparente Abdunklung
+    
+    // Falls du den Balken GAR NICHT willst, lösche die nächste Zeile einfach:
+    // ctx.fillRect(w/2 - textWidth/2 - 10, this.y + imgH/2 - 25, textWidth + 20, 40);
+
+    // 4. DER TEXT (Immer Weiß)
+    ctx.fillStyle = "white"; 
+    ctx.shadowBlur = 4; // Ein leichter Schatten hilft bei Transparenz enorm
+    ctx.shadowColor = "black";
+    ctx.fillText(this.quote, w/2, this.y + imgH/2 + 5);
+    
+    // Wichtig: Schatten für andere Elemente wieder ausschalten
+    ctx.shadowBlur = 0;
+}
+        }
+
+        function handleInput(action) {
+            if (!gameActive) return;
+            playSound('snd-' + action);
+            mugState = action; mugTimer = 15;
+            const btn = document.getElementById('btn-' + action).getBoundingClientRect();
+            effects.push(new Effect(btn.left + btn.width / 2, btn.top, actionEmoji[action]));
+            const zoneStart = h * 0.25; const zoneEnd = h * 0.85;
+            let target = guests.find(g => g.y > zoneStart && g.y < zoneEnd && !g.interacted);
+            if (target) {
+                target.interacted = true;
+                const correct = (action === 'refuse' && target.type === 'nazi') || 
+                                (action === 'discuss' && target.type === 'problematic') || 
+                                (action === 'toast' && target.type === 'friend');
+                if (correct) { 
+                    points += 25; 
+                    effects.push(new Effect(w/2, h/2, "+25", true, "var(--yellow)"));
+                } else { 
+                    haltung -= 20; playSound('snd-fail'); 
+                    effects.push(new Effect(w/2, h/2, "-20%", true, "var(--red)"));
+                    mistakes.push({q: target.quote, t: target.type}); 
+                }
+            }
+        }
+
+        // Steuerung für Tutorial-Fluss
+        document.getElementById("toInstrBtn").onclick = () => {
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("instr-screen").classList.remove("hidden");
+        };
+
+        document.getElementById("startBtn").onclick = () => {
+            document.getElementById("instr-screen").classList.add("hidden");
+            gameActive = true; playSound('music-bg'); spawn(); loop();
+            clockTimer = setInterval(() => { if(gameActive) { timeLeft--; if(timeLeft <= 0 || haltung <= 0) endGame(); } }, 1000);
+        };
+
+        ["btn-refuse", "btn-discuss", "btn-toast"].forEach(id => {
+            document.getElementById(id).addEventListener("pointerdown", (e) => {
+                e.preventDefault(); handleInput(id.replace("btn-", ""));
+            });
+        });
+
+        // SPAWN CONTROL (PARAMETER FÜR HÄUFIGKEIT DER GÄSTE)
+        function spawn() { 
+            if(!gameActive) return; 
+            guests.push(new Guest()); 
+            // Zeitintervall erhöht für weniger Stress (vorher 1400 - 2500ms)
+            spawnTimer = setTimeout(spawn, 2200 + Math.random() * 1800); 
+        }
+
+        function endGame() {
+            gameActive = false; document.getElementById('music-bg').pause();
+            document.getElementById("end-screen").classList.remove("hidden");
+            const win = (haltung > 40 && points > 300);
+            document.getElementById("end-smiley").innerText = win ? "😃" : "😢";
+            document.getElementById("end-text").innerText = win ? "Haltung bewiesen!" : "Naja, das geht besser! Versuche es nochmal!";
+            document.getElementById("end-stats").innerText = `${points} Punkte | ${haltung}% Haltung`;
+            playSound(win ? 'snd-win' : 'snd-loss');
+            if(mistakes.length > 0) {
+                document.getElementById("mistakes-container").classList.remove("hidden");
+                document.getElementById("mistakes-content").innerHTML = mistakes.map(m => `"${m.q}" → ${typeEmoji[m.t]}`).join('<br>');
+            }
+        }
+
+        function loop() {
+            if(!gameActive) return;
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = "rgba(78, 43, 21, 0.5)";
+            ctx.fillRect(0, h * 0.55, w, h * 0.3);
+            ctx.strokeStyle = "rgba(78, 43, 21, 0.5)";
+            ctx.setLineDash([10, 10]);
+            ctx.strokeRect(0, h * 0.55, w, h * 0.3);
+            ctx.setLineDash([]);
+            guests.forEach((g, i) => {
+                g.update(); g.draw();
+                if (g.y > h) { 
+                    if (!g.interacted && g.type === 'nazi') { 
+                        haltung -= 15; playSound('snd-fail'); 
+                        effects.push(new Effect(w/2, h/2, "-15%", true, "var(--red)"));
+                        mistakes.push({q: g.quote, t: 'nazi'}); 
+                    }
+                    guests.splice(i, 1); 
+                }
+            });
+            effects.forEach((eff, i) => {
+                eff.update(); eff.draw();
+                if (eff.life <= 0) effects.splice(i, 1);
+            });
+            ctx.save();
+            let ty = h * 0.72;
+            if (mugTimer > 0) { 
+                if(mugState === 'toast') ty -= (h * 0.06); 
+                if(mugState === 'refuse') ctx.translate(-(w * 0.15), 0); 
+                mugTimer--; 
+            }
+            if(imgs.player.complete && imgs.player.naturalWidth > 0) { ctx.drawImage(imgs.player, 0, ty, w, h * 0.28); }
+            ctx.restore();
+            document.getElementById("score").innerText = haltung;
+            document.getElementById("points").innerText = points;
+            document.getElementById("timer").innerText = timeLeft;
+            requestAnimationFrame(loop);
+        }
+    </script>
+</body>
