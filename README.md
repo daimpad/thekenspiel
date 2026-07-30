@@ -24,6 +24,10 @@
 ## 🌟 **Features**
 
 ### ✅ **Spielmechanik**
+- **Neutrale Gast-Avatare** – zufällige Getränke ohne Bezug zum Spruchtyp.
+  Wer den Spruch nicht liest, kann nicht raten. Nach der Entscheidung wird der
+  Typ aufgelöst (💢 / 🤔 / 😊), damit man sieht, ob man richtig lag.
+  Umschaltbar auf Tiere: `data-avatars="animals"` am `<div id="kbmn">`.
 - **3 Schwierigkeitsstufen** (Leicht 🟢 / Mittel 🟡 / Schwer 🔴)
 - **Dynamische Spawn-Raten** und Gast-Geschwindigkeiten
 - **Echtzeit-Feedback** (Punkte, Haltung, Fehler)

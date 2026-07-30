@@ -79,10 +79,15 @@ Alle Pfade hängen an zwei Attributen am Container:
 ```html
 <div id="kbmn"
      data-media-base="https://jeff-dich.de/wp-content/uploads/"
-     data-font-url="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf">
+     data-font-url="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf"
+     data-avatars="drinks">
 ```
 
-Liegen die Dateien woanders, reicht es, diese beiden Werte zu ändern – sonst nichts.
+Liegen die Dateien woanders, reicht es, die beiden Pfad-Werte zu ändern – sonst nichts.
+
+`data-avatars` steuert die Motive der Gäste: `drinks` (Standard) oder `animals`.
+Sie sind bewusst zufällig und **ohne Bezug zum Spruchtyp** – sonst könnte man
+raten, ohne den Spruch zu lesen.
 
 ### Erwartete Dateien unter `data-media-base`
 
