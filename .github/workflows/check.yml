@@ -1,0 +1,38 @@
+name: Struktur- und Build-Pruefung
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: HTML-Struktur pruefen
+        run: node tools/check.mjs
+
+      - name: WordPress-Dateien neu erzeugen
+        run: node tools/build-wordpress.mjs
+
+      - name: Auf Abweichungen pruefen
+        run: |
+          if ! git diff --quiet -- index.wordpress.html embed.wordpress.html; then
+            echo "::error::index.wordpress.html / embed.wordpress.html weichen von index.html ab."
+            echo "Bitte 'node tools/build-wordpress.mjs' ausfuehren und das Ergebnis committen."
+            git diff --stat -- index.wordpress.html embed.wordpress.html
+            exit 1
+          fi
+          echo "Generierte Dateien sind aktuell."
