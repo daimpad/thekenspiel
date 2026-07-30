@@ -13,9 +13,17 @@
     <style>
         /* Font Definition */
         @font-face {
-            font-family: 'Alata-Regular';
+            font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif;
             src: url('media/Alata-Regular.ttf') format('truetype');
             font-display: swap;
+        }
+        
+        /* Fallback für GitHub Pages (falls Font nicht geladen wird) */
+        @supports (font: 1px/1px sans-serif) {
+            @font-face {
+                font-family: 'Alata-Regular-Fallback';
+                src: local('Arial'), local('Helvetica'), local('sans-serif');
+            }
         }
 
         :root {
@@ -49,7 +57,7 @@
             height: 100dvh;
             overflow: hidden;
             color: var(--white);
-            font-family: 'Alata-Regular', sans-serif;
+            font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif;
         }
 
         #bg-video {
@@ -135,7 +143,7 @@
             margin: 0 5px;
             border-radius: 20px;
             border: 3px solid rgba(255,255,255,0.4);
-            font-family: 'Alata-Regular', sans-serif;
+            font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -195,7 +203,7 @@
             border-radius: 40px;
             background: var(--yellow);
             border: none;
-            font-family: 'Alata-Regular', sans-serif;
+            font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif;
             font-size: 1.4rem;
             cursor: pointer;
             font-weight: bold;
@@ -218,7 +226,7 @@
             border-radius: 30px;
             background: rgba(255, 255, 255, 0.2);
             border: 2px solid var(--white);
-            font-family: 'Alata-Regular', sans-serif;
+            font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif;
             font-size: 1rem;
             cursor: pointer;
             font-weight: bold;
@@ -358,7 +366,7 @@
             border: 2px solid var(--white);
             background: rgba(255, 255, 255, 0.1);
             color: var(--white);
-            font-family: 'Alata-Regular', sans-serif;
+            font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif;
             font-size: 1.2rem;
             cursor: pointer;
             transition: all 0.2s;
@@ -645,7 +653,7 @@
                        id="player-name" 
                        placeholder="Dein Name" 
                        maxlength="15"
-                       style="padding: 10px; border-radius: 5px; border: 2px solid var(--yellow); background: rgba(0,0,0,0.5); color: var(--white); font-family: 'Alata-Regular'; font-size: 1rem; text-align: center;"
+                       style="padding: 10px; border-radius: 5px; border: 2px solid var(--yellow); background: rgba(0,0,0,0.5); color: var(--white); font-family: 'Alata-Regular', 'Alata-Regular-Fallback', sans-serif; font-size: 1rem; text-align: center;"
                        aria-label="Dein Name für die Bestenliste">
                 <button class="btn-main" id="save-highscore" style="margin-top: 10px;" aria-label="Highscore speichern">SPEICHERN</button>
             </div>
