@@ -28,6 +28,9 @@
             --interaction-zone-start: 25%;
             --interaction-zone-end: 85%;
             --guest-height: 22%;
+            --tresen-color: #5D4037;
+            --tresen-highlight: #8D6E63;
+            --glow-color: rgba(255, 255, 255, 0.5);
             --haltung-bar-height: 10px;
         }
         
@@ -419,10 +422,108 @@
         .guest-avatar.friend {
             background: var(--purple);
         }
-    </style>
+    /* Dark Mode Variablen */
+        .dark-mode {
+            --darkgreen: #000000;
+            --yellow: #FFD700;
+            --purple: #9370DB;
+            --red: #FF6347;
+            --white: #E0E0E0;
+            --tresen-color: #3E2723;
+            --tresen-highlight: #6D4C41;
+        }
+        
+        /* Hintergrund-Overlay */
+        #bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0, 40, 8, 0.4), rgba(0, 40, 8, 0.1));
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        /* Tresen-Design */
+        #tresen {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 30%;
+            background: var(--tresen-color);
+            z-index: 400;
+            pointer-events: none;
+        }
+        
+        /* Glow-Effekt für Buttons */
+        .action-btn.glow {
+            box-shadow: 0 0 20px 5px var(--glow-color);
+        }
+        
+        /* Dark Mode Toggle */
+        #dark-mode-toggle {
+            position: absolute;
+            top: 15px;
+            right: 70px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--white);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1600;
+            pointer-events: auto;
+            transition: background 0.2s, transform 0.1s;
+        }
+        #dark-mode-toggle:active {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0.9);
+        }
+        
+        /* Intro-Animation */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .fade-in-up { animation: fadeInUp 0.6s ease forwards; }
+        .fade-in { animation: fadeIn 0.6s ease forwards; }
+        @keyframes wobble {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px) rotate(-2deg); }
+            75% { transform: translateX(3px) rotate(2deg); }
+        }
+        
+        /* Instruktionszeilen mit Animation */
+        .instr-row {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .instr-row.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
 </head>
 <body>
+    <!-- Dark Mode Toggle -->
+    <button id="dark-mode-toggle" aria-label="Dark Mode an/aus">🌙</button>
     <!-- Hintergrundvideo -->
+    <!-- Hintergrund-Overlay -->
+    <div id="bg-overlay"></div>
+    
+    <!-- Tresen -->
+    <div id="tresen"></div>
+    
     <video id="bg-video" autoplay loop muted playsinline>
         <source src="https://jeff-dich.de/wp-content/uploads/Kneipe-2.mp4" type="video/mp4">
     </video>
@@ -461,8 +562,8 @@
 
         <!-- Startbildschirm -->
         <div id="start-screen" class="overlay">
-            <h1 style="color: var(--yellow); font-size: 2.2rem; margin: 0;">🍺</h1>
-            <h1 style="color: var(--yellow); font-size: 2.2rem; margin: 0;">Kein Bier mit Nazis</h1>
+            <h1 class="fade-in" style="color: var(--yellow); font-size: 2.5rem; margin: 0 0 10px 0;">🍺</h1>
+            <h1 class="fade-in" style="color: var(--yellow); font-size: 2.5rem; margin: 0 0 20px 0; animation-delay: 0.2s;">Kein Bier mit Nazis</h1>
             <p style="font-size: 1.1rem; margin-bottom: 20px;">
                 Haltung zeigen am Tresen!<br>
                 Menschenverachtende Sprüche? Werden abgelehnt! <br>
@@ -485,7 +586,7 @@
         </div>
 
         <!-- Highscore-Bildschirm -->
-        <div id="highscore-overlay" class="overlay hidden">
+        <div id="highscore-overlay" class="overlay">
             <h2 id="highscore-title">🏆 BESTENLISTE</h2>
             <div id="highscore-screen">
                 <table id="highscore-list">
@@ -507,18 +608,18 @@
         </div>
 
         <!-- Anleitungsbildschirm -->
-        <div id="instr-screen" class="overlay hidden">
+        <div id="instr-screen" class="overlay">
             <h4 style="color: var(--yellow); margin-bottom: 10px;">Reagiere, bevor die Sprüche den Tresen erreichen!</h4>
             
-            <div class="instr-row">
+            <div class="instr-row fade-in" style="animation-delay: 0.4s;">
                 <div class="instr-icon" style="background: var(--red);">❌</div>
                 <div><b>JEFF DICH</b><br>Nazi-Spruch: Ablehnen</div>
             </div>
-            <div class="instr-row">
+            <div class="instr-row fade-in" style="animation-delay: 0.6s;">
                 <div class="instr-icon" style="background: var(--yellow); color: var(--darkgreen);">💬</div>
                 <div><b>REDEN</b><br>Grauzone: Diskutieren</div>
             </div>
-            <div class="instr-row">
+            <div class="instr-row fade-in" style="animation-delay: 0.8s;">
                 <div class="instr-icon" style="background: var(--purple);">🍻</div>
                 <div><b>PROST</b><br>Alles Andere: Anstoßen</div>
             </div>
@@ -527,9 +628,9 @@
 
         <!-- Endbildschirm -->
         <div id="end-screen" class="overlay hidden">
-            <h4 id="end-title" style="color: var(--yellow);">Auswertung</h4>
-            <div id="end-smiley" style="font-size: 2rem; margin: 10px;"></div>
-            <h5 id="end-stats" style="color: var(--yellow);"></h5>
+            <h4 id="end-title" class="fade-in" style="color: var(--yellow);">Auswertung</h4>
+            <div id="end-smiley" class="fade-in" style="font-size: 2rem; margin: 10px; animation-delay: 0.2s;"></div>
+            <h5 id="end-stats" class="fade-in" style="color: var(--yellow); animation-delay: 0.4s;"></h5>
             
             <div id="mistakes-container" class="hidden" style="width: 100%;">
                 <small>Besser wäre:</small>
@@ -647,6 +748,8 @@
             problematic: "🤔", 
             friend: "😊" 
         };
+        let darkModeEnabled = false;
+
         const actionEmoji = { 
             refuse: "🛑", 
             discuss: "💬", 
@@ -671,6 +774,7 @@
             guests: [],
             mistakes: [],
             effects: [],
+            particles: [],
             
             // Timer
             spawnTimer: null,
@@ -705,6 +809,9 @@
                 endText: document.getElementById("end-text"),
                 tresenLineStart: document.getElementById("tresen-line-start"),
                 tresenLineEnd: document.getElementById("tresen-line-end"),
+                tresen: document.getElementById("tresen"),
+                bgOverlay: document.getElementById("bg-overlay"),
+                darkModeToggle: document.getElementById("dark-mode-toggle"),
                 haltungBar: document.getElementById("haltung-bar"),
                 haltungBarContainer: document.getElementById("haltung-bar-container"),
                 soundToggle: document.getElementById("sound-toggle"),
@@ -892,6 +999,9 @@
                 this.y = -200;
                 this.speed = (Game.height / 800) * (difficulty.guestSpeed.min + Math.random() * (difficulty.guestSpeed.max - difficulty.guestSpeed.min));
                 this.interacted = false;
+                this.wobbleOffset = 0;
+                this.wobbleDirection = 1;
+                this.wobbleSpeed = 0.05 + Math.random() * 0.1;
                 this.quote = quotesPool[this.type][Math.floor(Math.random() * quotesPool[this.type].length)];
                 
                 // Avatar-Emoji
@@ -900,6 +1010,10 @@
             
             update() {
                 this.y += this.speed;
+                this.wobbleOffset += this.wobbleDirection * this.wobbleSpeed;
+                if (Math.abs(this.wobbleOffset) > 3) {
+                    this.wobbleDirection *= -1;
+                }
             }
             
             draw() {
@@ -907,7 +1021,17 @@
                 const centerX = Game.width / 2;
                 const textY = this.y + imgH / 2 + 5;
                 
-                // 1. Gast-Avatar zeichnen
+                // Glow-Effekt
+            ctx.save();
+            ctx.filter = "blur(5px)";
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath();
+            ctx.arc(centerX, avatarY, avatarSize / 2 + 5, 0, Math.PI * 2);
+            ctx.fillStyle = this.type === "nazi" ? "var(--red)" : (this.type === "problematic" ? "var(--yellow)" : "var(--purple)");
+            ctx.fill();
+            ctx.restore();
+            
+            // 1. Gast-Avatar zeichnen
                 const avatarSize = 60;
                 const avatarY = this.y + imgH * 0.3;
                 Game.ctx.save();
@@ -965,6 +1089,7 @@
             
             // Haltung-Balken aktualisieren
             updateHaltungBar();
+            updateTresen();
         }
 
         function playSound(id) {
@@ -974,6 +1099,13 @@
                 audio.currentTime = 0;
                 audio.play().catch(() => {});
             }
+        }
+
+        function toggleDarkMode() {
+            darkModeEnabled = !darkModeEnabled;
+            document.body.classList.toggle("dark-mode", darkModeEnabled);
+            Game.elements.darkModeToggle.innerText = darkModeEnabled ? "☀️" : "🌙";
+            localStorage.setItem("darkModeEnabled", darkModeEnabled);
         }
 
         function toggleSound() {
@@ -992,6 +1124,11 @@
             localStorage.setItem('soundEnabled', Game.soundEnabled);
         }
 
+        function updateTresen() {
+            Game.elements.tresen.style.top = `${Game.height * CONFIG.INTERACTION_ZONE.start}px`;
+            Game.elements.tresen.style.height = `${Game.height * (CONFIG.INTERACTION_ZONE.end - CONFIG.INTERACTION_ZONE.start)}px`;
+        }
+
         function updateHaltungBar() {
             const percentage = Game.haltung;
             Game.elements.haltungBar.style.width = `${percentage}%`;
@@ -1003,6 +1140,14 @@
                 Game.elements.haltungBar.style.background = "linear-gradient(90deg, var(--yellow), var(--red))";
             } else {
                 Game.elements.haltungBar.style.background = "var(--red)";
+            }
+        }
+
+        function spawnParticles(x, y, type, count = 5) {
+            for (let i = 0; i < count; i++) {
+                const color = type === "correct" ? "#FFD700" : type === "wrong" ? "#FF6347" : "#FFFFFF";
+                const particleType = type === "correct" ? "star" : type === "wrong" ? "spark" : "heart";
+                Game.particles.push({ x, y, type: particleType, color, size: 10, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 5 - 2, life: 60, alpha: 1, rotation: 0, scale: 1 });
             }
         }
 
@@ -1069,8 +1214,10 @@
                         "var(--red)"
                     ));
                     Game.mistakes.push({ q: target.quote, t: target.type });
+                    spawnParticles(w/2, h/2, "wrong", 5);
                 }
                 updateHaltungBar();
+            updateTresen();
             }
         }
 
@@ -1133,6 +1280,7 @@
             Game.guests = [];
             Game.mistakes = [];
             Game.effects = [];
+            Game.particles = [];
             
             // Timer bereinigen
             clearTimeout(Game.spawnTimer);
@@ -1146,6 +1294,7 @@
             Game.elements.mistakesContainer.classList.add("hidden");
             Game.elements.nameInputContainer.classList.add("hidden");
             updateHaltungBar();
+            updateTresen();
             updateTimerDisplay();
             
             // Hintergrundmusik stoppen
@@ -1217,6 +1366,7 @@
                         ));
                         Game.mistakes.push({ q: g.quote, t: 'nazi' });
                         updateHaltungBar();
+            updateTresen();
                     }
                     Game.guests.splice(i, 1);
                 }
@@ -1416,5 +1566,7 @@
         // Initial Highscores laden und anzeigen
         renderHighscores();
     </script>
+
+        <script src="graphics.js"></script>
 </body>
 </html>
