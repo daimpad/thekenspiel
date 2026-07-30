@@ -505,7 +505,7 @@
 </head>
 <body>
 
-<div id="kbmn" data-media-base="https://jeff-dich.de/wp-content/uploads/" data-font-url="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf">
+<div id="kbmn" data-media-base="https://jeff-dich.de/wp-content/uploads/" data-font-url="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf" data-avatars="drinks">
 
     <video id="kbmn-bg-video" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
     <div id="kbmn-bg-overlay"></div>
@@ -649,6 +649,7 @@
     // damit dieselbe Datei lokal, auf GitHub Pages und in WordPress läuft.
     var MEDIA_BASE = root.dataset.mediaBase || "media/";
     var FONT_URL = root.dataset.fontUrl || (MEDIA_BASE + "Alata-Regular.ttf");
+    var AVATAR_SET_NAME = root.dataset.avatars || "drinks";
 
     var VIDEO_FILE = "Kneipe-2.mp4";
 
@@ -716,20 +717,36 @@
             darkgreen: "#002808", yellow: "#e9b628", purple: "#8300e9",
             red: "#e42441", green: "#4caf50", white: "#ffffff",
             tresen: "#5d4037", tresenLight: "#8d6e63", tresenDark: "#6d4c41",
-            mugBody: "rgba(255, 255, 255, 0.22)", beer: "#f5b301", foam: "#fff8e1"
+            mugBody: "rgba(255, 255, 255, 0.22)", beer: "#f5b301", foam: "#fff8e1",
+            // Bewusst weit weg von rot/gelb/lila – darf keinem Button ähneln.
+            neutral: "#3f6d8f"
         },
         dark: {
             darkgreen: "#000000", yellow: "#d4af37", purple: "#9370db",
             red: "#c62828", green: "#388e3c", white: "#e0e0e0",
             tresen: "#3e2723", tresenLight: "#6d4c41", tresenDark: "#4e342e",
-            mugBody: "rgba(255, 255, 255, 0.16)", beer: "#c99700", foam: "#e8e0c8"
+            mugBody: "rgba(255, 255, 255, 0.16)", beer: "#c99700", foam: "#e8e0c8",
+            neutral: "#2c4a61"
         }
     };
 
     var typeEmoji = { nazi: "💢", problematic: "🤔", friend: "😊" };
     var actionEmoji = { refuse: "🛑", discuss: "💬", toast: "🍻" };
     var typeColorKey = { nazi: "red", problematic: "yellow", friend: "purple" };
-    var typeAvatar = { nazi: "❌", problematic: "⚠️", friend: "✅" };
+
+    // Die Avatare dürfen den Typ NICHT verraten – sonst muss man den Spruch
+    // gar nicht lesen und das Spiel verliert seinen Sinn. Früher standen hier
+    // ❌ / ⚠️ / ✅ plus eine Kreisfarbe, die exakt den drei Button-Farben
+    // entsprach. Jetzt: zufälliges, bedeutungsloses Motiv in Neutralfarbe.
+    // Umschaltbar über data-avatars="drinks" | "animals" am Container.
+    var AVATAR_SETS = {
+        drinks: ["🍺", "🍻", "🍷", "🥃", "🍸", "🍹", "🍾", "🥂", "🍶", "🧉",
+                 "☕", "🥤", "🧃", "🥛", "🫖", "🧊"],
+        animals: ["🦊", "🐻", "🦉", "🐢", "🦄", "🐙", "🦆", "🐨", "🐼", "🦋",
+                  "🐝", "🦔", "🦩", "🐧", "🦭", "🐸"]
+    };
+
+    var avatarSet = AVATAR_SETS[AVATAR_SET_NAME] || AVATAR_SETS.drinks;
 
     var quotesPool = {
         nazi: [
@@ -1039,7 +1056,8 @@
 
         var pool = quotesPool[this.type];
         this.quote = pool[Math.floor(Math.random() * pool.length)];
-        this.avatarEmoji = typeAvatar[this.type];
+        // Rein zufällig, ohne Bezug zum Typ.
+        this.avatarEmoji = avatarSet[Math.floor(Math.random() * avatarSet.length)];
     }
 
     Guest.prototype.update = function (dt) {
@@ -1050,7 +1068,11 @@
 
     Guest.prototype.draw = function () {
         var colors = palette();
-        var color = colors[typeColorKey[this.type]];
+        // Vor der Entscheidung neutral, danach wird der Typ aufgelöst –
+        // so sieht man, ob man richtig lag, ohne vorher spicken zu können.
+        var revealed = this.interacted;
+        var color = revealed ? colors[typeColorKey[this.type]] : colors.neutral;
+        var emoji = revealed ? typeEmoji[this.type] : this.avatarEmoji;
         var centerX = Game.width / 2 + this.wobbleOffset;
         var avatarSize = Math.max(46, Math.min(74, Game.height * 0.08));
         var avatarY = this.y;
@@ -1077,11 +1099,11 @@
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        ctx.font = "bold " + Math.round(avatarSize * 0.55) + "px 'Alata-Regular', sans-serif";
+        ctx.font = "bold " + Math.round(avatarSize * 0.5) + "px 'Alata-Regular', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = this.type === "problematic" ? colors.darkgreen : colors.white;
-        ctx.fillText(this.avatarEmoji, centerX, avatarY + 1);
+        ctx.fillStyle = revealed && this.type === "problematic" ? colors.darkgreen : colors.white;
+        ctx.fillText(emoji, centerX, avatarY + 1);
         ctx.restore();
 
         // Spruch
@@ -1231,6 +1253,17 @@
         ctx.restore();
     }
 
+    function drawTopScrim() {
+        // Gäste kreuzen oben die Anzeige – ein weicher Verlauf hält Punkte,
+        // Zeit und Haltung lesbar, ohne sie zu überdecken.
+        var height = Game.height * 0.12;
+        var gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, "rgba(0, 0, 0, 0.55)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, Game.width, height);
+    }
+
     function render() {
         ctx.clearRect(0, 0, Game.width, Game.height);
         drawTresen();
@@ -1241,6 +1274,7 @@
         for (i = 0; i < Game.guests.length; i++) { Game.guests[i].draw(); }
         for (i = 0; i < Game.particles.length; i++) { Game.particles[i].draw(); }
         for (i = 0; i < Game.effects.length; i++) { Game.effects[i].draw(); }
+        drawTopScrim();
     }
 
     // ==================== HUD ====================
