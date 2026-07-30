@@ -1,0 +1,1739 @@
+<!-- Kein Bier mit Nazis – Einbettung für WordPress ("Individuelles HTML")
+     GENERIERT AUS index.html – nicht direkt bearbeiten!
+     Änderungen in index.html vornehmen und danach ausführen:
+     node tools/build-wordpress.mjs
+
+     Medien werden von https://jeff-dich.de/wp-content/uploads/ geladen.
+     Anderer Speicherort? Einfach data-media-base und data-font-url
+     am <div id="kbmn"> unten anpassen. -->
+
+<style>
+        /* Alle Regeln sind auf #kbmn beschränkt, damit das Spiel in eine
+           bestehende Seite (z. B. WordPress) eingebettet werden kann, ohne
+           deren Layout zu verändern. */
+        #kbmn {
+            --darkgreen: #002808;
+            --yellow: #e9b628;
+            --purple: #8300e9;
+            --red: #e42441;
+            --green: #4caf50;
+            --white: #ffffff;
+            --bar-height: 85px;
+            --tresen-color: #5d4037;
+            --tresen-highlight: #8d6e63;
+            --glow-color: rgba(255, 255, 255, 0.5);
+            --haltung-bar-height: 10px;
+
+            position: relative;
+            overflow: hidden;
+            background-color: var(--darkgreen);
+            color: var(--white);
+            font-family: 'Alata-Regular', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+            line-height: 1.4;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #kbmn.dark-mode {
+            --darkgreen: #000000;
+            --yellow: #d4af37;
+            --purple: #9370db;
+            --red: #c62828;
+            --green: #388e3c;
+            --white: #e0e0e0;
+            --tresen-color: #3e2723;
+            --tresen-highlight: #6d4c41;
+        }
+
+        #kbmn,
+        #kbmn *,
+        #kbmn *::before,
+        #kbmn *::after {
+            box-sizing: border-box;
+        }
+
+        #kbmn * {
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        #kbmn input {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        /* ---------- Hintergrund ---------- */
+        #kbmn-bg-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        #kbmn-bg-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0, 40, 8, 0.35), rgba(0, 40, 8, 0.15));
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* ---------- Spielfläche ---------- */
+        #kbmn-canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+        }
+
+        /* ---------- HUD ---------- */
+        /* HUD und Icon-Buttons teilen sich eine Flex-Zeile, damit sie sich
+           auf schmalen Bildschirmen nicht überlappen. */
+        #kbmn-ui-bar {
+            position: absolute;
+            top: max(15px, env(safe-area-inset-top, 0px));
+            left: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 12px;
+            z-index: 40;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 1);
+            font-size: 1.1rem;
+            white-space: nowrap;
+        }
+
+        #kbmn-stats {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* HUD und Aktionsleiste nur während des Spiels zeigen. */
+        #kbmn-stats,
+        #kbmn-haltung-bar-container,
+        #kbmn-footer-controls {
+            visibility: hidden;
+        }
+
+        #kbmn.playing #kbmn-stats,
+        #kbmn.playing #kbmn-haltung-bar-container,
+        #kbmn.playing #kbmn-footer-controls {
+            visibility: visible;
+        }
+
+        #kbmn-haltung-bar-container {
+            position: absolute;
+            top: calc(max(15px, env(safe-area-inset-top, 0px)) + 46px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: var(--haltung-bar-height);
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 5px;
+            z-index: 30;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        #kbmn-haltung-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--yellow), var(--green));
+            border-radius: 5px;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        #kbmn-timer.blinking {
+            animation: kbmn-blink 0.5s infinite;
+            color: var(--red);
+            font-weight: bold;
+        }
+
+        @keyframes kbmn-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ---------- Kopfleisten-Buttons ---------- */
+        #kbmn-top-controls {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        #kbmn .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.35);
+            border: 2px solid var(--white);
+            color: var(--white);
+            font-size: 1.1rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        #kbmn .icon-btn:active {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0.9);
+        }
+
+        #kbmn .icon-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+        }
+
+        /* ---------- Aktions-Buttons ---------- */
+        #kbmn-footer-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-evenly;
+            align-items: flex-end;
+            padding: 20px 10px;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        #kbmn .action-btn {
+            pointer-events: auto;
+            flex: 1;
+            height: var(--bar-height);
+            margin: 0 5px;
+            border-radius: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: transform 0.1s, filter 0.1s;
+        }
+
+        #kbmn .action-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.5);
+        }
+
+        #kbmn .action-btn:active {
+            transform: scale(0.85);
+            filter: brightness(1.4);
+        }
+
+        #kbmn .btn-refuse { background-color: rgba(228, 36, 65, 0.9); color: #fff; }
+        #kbmn .btn-discuss { background-color: rgba(233, 182, 40, 0.9); color: #002808; }
+        #kbmn .btn-toast { background-color: rgba(131, 0, 233, 0.9); color: #fff; }
+
+        /* ---------- Overlays ---------- */
+        #kbmn .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 40, 8, 0.97);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Bewusst NICHT "justify-content: center": bei zu wenig Höhe wäre
+               der obere Rand des Inhalts sonst nicht mehr scrollbar. Die
+               auto-Margins zentrieren, solange der Inhalt passt. */
+            justify-content: flex-start;
+            text-align: center;
+            z-index: 50;
+            padding: 25px;
+            padding-top: calc(25px + env(safe-area-inset-top, 0px));
+            padding-bottom: calc(25px + env(safe-area-inset-bottom, 0px));
+            overflow-y: auto;
+        }
+
+        #kbmn .overlay > *:first-child { margin-top: auto; }
+        #kbmn .overlay > *:last-child { margin-bottom: auto; }
+
+        #kbmn.dark-mode .overlay {
+            background: rgba(0, 0, 0, 0.97);
+        }
+
+        #kbmn .hidden {
+            display: none !important;
+        }
+
+        #kbmn .btn-main {
+            padding: 15px 35px;
+            border-radius: 40px;
+            background: var(--yellow);
+            border: none;
+            font-family: inherit;
+            font-size: 1.3rem;
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--darkgreen);
+            transition: transform 0.1s;
+            margin: 5px 0;
+        }
+
+        #kbmn .btn-main:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(233, 182, 40, 0.5);
+        }
+
+        #kbmn .btn-main:active { transform: scale(0.95); }
+
+        #kbmn .btn-secondary {
+            padding: 10px 25px;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid var(--white);
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--white);
+            transition: transform 0.1s, background 0.1s;
+            margin: 5px;
+        }
+
+        #kbmn .btn-secondary:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4);
+        }
+
+        #kbmn .btn-secondary:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* ---------- Anleitung ---------- */
+        #kbmn .instr-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 10px 0;
+            width: 100%;
+            max-width: 400px;
+            text-align: left;
+        }
+
+        #kbmn .instr-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        /* ---------- Auswertung ---------- */
+        #kbmn-mistakes-content {
+            text-align: left;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            width: 100%;
+            max-height: 160px;
+            overflow-y: auto;
+            margin: 10px 0;
+            font-size: 0.95rem;
+        }
+
+        /* ---------- Bestenliste ---------- */
+        #kbmn-highscore-screen {
+            width: 100%;
+            max-width: 500px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        #kbmn-highscore-title {
+            color: var(--yellow);
+            margin: 0 0 15px 0;
+            font-size: 1.5rem;
+        }
+
+        #kbmn-highscore-list {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        #kbmn-highscore-list th,
+        #kbmn-highscore-list td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #kbmn-highscore-list th {
+            color: var(--yellow);
+            font-weight: bold;
+        }
+
+        #kbmn-highscore-list tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* ---------- Schwierigkeit ---------- */
+        #kbmn-difficulty-screen {
+            width: 100%;
+            max-width: 400px;
+            margin: 15px 0;
+        }
+
+        #kbmn .difficulty-btn {
+            display: block;
+            width: 100%;
+            padding: 13px;
+            margin: 8px 0;
+            border-radius: 10px;
+            border: 2px solid var(--white);
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--white);
+            font-family: inherit;
+            font-size: 1.15rem;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            text-align: center;
+        }
+
+        #kbmn .difficulty-btn.easy { border-color: var(--green); }
+        #kbmn .difficulty-btn.hard { border-color: var(--red); }
+
+        #kbmn .difficulty-btn:hover,
+        #kbmn .difficulty-btn:focus-visible {
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+        }
+
+        #kbmn .difficulty-btn.active {
+            background: var(--yellow);
+            border-color: var(--yellow);
+            color: var(--darkgreen);
+            font-weight: bold;
+        }
+
+        #kbmn-player-name {
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid var(--yellow);
+            background: rgba(0, 0, 0, 0.5);
+            color: var(--white);
+            font-family: inherit;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        #kbmn .link {
+            color: var(--yellow);
+            text-decoration: none;
+            border-bottom: 1px solid var(--yellow);
+        }
+
+        /* ---------- Pause ---------- */
+        #kbmn-pause-screen {
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 45;
+        }
+
+        /* ---------- Animationen ---------- */
+        @keyframes kbmn-fade-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #kbmn .fade-in {
+            animation: kbmn-fade-in 0.7s ease both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #kbmn .fade-in { animation: none; }
+            #kbmn-timer.blinking { animation: none; }
+        }
+
+        /* ---------- Kleine Höhen (Querformat / eingebettet) ---------- */
+        @media (max-height: 620px) {
+            #kbmn { --bar-height: 62px; }
+            #kbmn .overlay { padding: 15px; font-size: 0.9rem; }
+            #kbmn .btn-main { padding: 11px 26px; font-size: 1.05rem; }
+            #kbmn .difficulty-btn { padding: 9px; margin: 5px 0; font-size: 1rem; }
+            #kbmn .instr-icon { width: 40px; height: 40px; font-size: 1.2rem; }
+        }
+    </style>
+
+    <style>
+        /* Größe der Einbettung – hier anpassen, falls gewünscht. */
+        #kbmn {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            aspect-ratio: 9 / 16;
+            max-height: 85vh;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Fallback für Browser ohne aspect-ratio. */
+        @supports not (aspect-ratio: 1 / 1) {
+            #kbmn { height: 720px; }
+        }
+    </style>
+
+<div id="kbmn" data-media-base="https://jeff-dich.de/wp-content/uploads/" data-font-url="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf">
+
+    <video id="kbmn-bg-video" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
+    <div id="kbmn-bg-overlay"></div>
+
+    <canvas id="kbmn-canvas"></canvas>
+
+    <!-- HUD + Kopfleiste (eine Zeile, damit nichts überlappt) -->
+    <div id="kbmn-ui-bar">
+        <div id="kbmn-stats">
+            <div>❤️ <span id="kbmn-score">100</span>%</div>
+            <div>⏳ <span id="kbmn-timer">60</span>s</div>
+            <div>🏆 <span id="kbmn-points">0</span></div>
+        </div>
+        <div id="kbmn-top-controls">
+            <button class="icon-btn" id="kbmn-dark-mode-toggle" type="button" aria-label="Dunkelmodus an/aus">🌙</button>
+            <button class="icon-btn" id="kbmn-sound-toggle" type="button" aria-label="Ton an/aus">🔊</button>
+            <button class="icon-btn hidden" id="kbmn-fullscreen-toggle" type="button" aria-label="Vollbild an/aus">⛶</button>
+        </div>
+    </div>
+
+    <div id="kbmn-haltung-bar-container">
+        <div id="kbmn-haltung-bar"></div>
+    </div>
+
+    <!-- Aktions-Buttons -->
+    <div id="kbmn-footer-controls">
+        <button class="action-btn btn-refuse" id="kbmn-btn-refuse" type="button" aria-label="Nazi-Spruch ablehnen (Taste 1)">🛑 JEFF DICH</button>
+        <button class="action-btn btn-discuss" id="kbmn-btn-discuss" type="button" aria-label="Grauzone diskutieren (Taste 2)">💬 REDEN</button>
+        <button class="action-btn btn-toast" id="kbmn-btn-toast" type="button" aria-label="Auf positive Aussage anstoßen (Taste 3)">🍻 PROST</button>
+    </div>
+
+    <!-- Startbildschirm -->
+    <div id="kbmn-start-screen" class="overlay">
+        <h1 class="fade-in" style="color: var(--yellow); font-size: 2.2rem; margin: 0 0 10px 0;">🍺 Kein Bier mit Nazis</h1>
+        <p style="font-size: 1.05rem; margin: 0 0 10px 0; max-width: 460px;">
+            Haltung zeigen am Tresen!<br>
+            Menschenverachtende Sprüche? Werden abgelehnt!<br>
+            Grauzonen? Werden beleuchtet!<br>
+            Nettes &amp; Lustiges: Anstoßen!
+        </p>
+
+        <div id="kbmn-difficulty-screen">
+            <h3 style="color: var(--yellow); margin: 0 0 10px 0; font-size: 1.1rem;">Wähle deine Schwierigkeit:</h3>
+            <button class="difficulty-btn easy" id="kbmn-diff-easy" type="button">🟢 Leicht</button>
+            <button class="difficulty-btn medium" id="kbmn-diff-medium" type="button">🟡 Mittel</button>
+            <button class="difficulty-btn hard" id="kbmn-diff-hard" type="button">🔴 Schwer</button>
+        </div>
+
+        <button class="btn-main" id="kbmn-to-instr-btn" type="button">ALLES KLAR, LOS!</button>
+        <button class="btn-secondary" id="kbmn-show-highscores" type="button">🏆 BESTENLISTE</button>
+    </div>
+
+    <!-- Anleitung -->
+    <div id="kbmn-instr-screen" class="overlay hidden">
+        <h2 style="color: var(--yellow); margin: 0 0 15px 0; font-size: 1.2rem; max-width: 460px;">
+            Reagiere, bevor die Sprüche den Tresen erreichen!
+        </h2>
+
+        <div class="instr-row">
+            <div class="instr-icon" style="background: var(--red);">🛑</div>
+            <div><b>JEFF DICH</b> <small>(Taste 1)</small><br>Nazi-Spruch: Ablehnen</div>
+        </div>
+        <div class="instr-row">
+            <div class="instr-icon" style="background: var(--yellow); color: var(--darkgreen);">💬</div>
+            <div><b>REDEN</b> <small>(Taste 2)</small><br>Grauzone: Diskutieren</div>
+        </div>
+        <div class="instr-row">
+            <div class="instr-icon" style="background: var(--purple);">🍻</div>
+            <div><b>PROST</b> <small>(Taste 3)</small><br>Alles Andere: Anstoßen</div>
+        </div>
+
+        <button class="btn-main" id="kbmn-start-btn" type="button">SPIEL STARTEN</button>
+        <button class="btn-secondary" id="kbmn-back-to-start" type="button">ZURÜCK</button>
+    </div>
+
+    <!-- Bestenliste -->
+    <div id="kbmn-highscore-overlay" class="overlay hidden">
+        <h2 id="kbmn-highscore-title">🏆 BESTENLISTE</h2>
+        <div id="kbmn-highscore-screen">
+            <table id="kbmn-highscore-list">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Punkte</th>
+                        <th>Haltung</th>
+                        <th>Stufe</th>
+                    </tr>
+                </thead>
+                <tbody id="kbmn-highscore-body"></tbody>
+            </table>
+        </div>
+        <button class="btn-main" id="kbmn-close-highscores" type="button">ZURÜCK</button>
+    </div>
+
+    <!-- Pause -->
+    <div id="kbmn-pause-screen" class="overlay hidden">
+        <h2 style="color: var(--yellow); margin: 0 0 10px 0;">⏸ Pause</h2>
+        <p>Leertaste oder Button zum Weiterspielen.</p>
+        <button class="btn-main" id="kbmn-resume-btn" type="button">WEITER</button>
+    </div>
+
+    <!-- Auswertung -->
+    <div id="kbmn-end-screen" class="overlay hidden">
+        <h2 id="kbmn-end-title" style="color: var(--yellow); margin: 0; font-size: 1.4rem;">Auswertung</h2>
+        <div id="kbmn-end-smiley" style="font-size: 2.4rem; margin: 8px;"></div>
+        <h3 id="kbmn-end-stats" style="color: var(--yellow); margin: 0 0 8px 0; font-size: 1.1rem;"></h3>
+
+        <div id="kbmn-mistakes-container" class="hidden" style="width: 100%; max-width: 460px;">
+            <small>Besser wäre:</small>
+            <div id="kbmn-mistakes-content"></div>
+        </div>
+
+        <p id="kbmn-end-text" style="margin: 0 0 15px 0; max-width: 460px;"></p>
+
+        <div id="kbmn-name-input-container" class="hidden" style="margin: 10px 0;">
+            <p style="color: var(--yellow); margin: 0 0 8px 0;">Neuer Highscore! Wie heißt du?</p>
+            <input type="text" id="kbmn-player-name" placeholder="Dein Name" maxlength="15" aria-label="Dein Name für die Bestenliste">
+            <button class="btn-main" id="kbmn-save-highscore" type="button" style="margin-top: 8px;">SPEICHERN</button>
+        </div>
+
+        <button class="btn-main" id="kbmn-restart-btn" type="button">NEUSTART</button>
+        <button class="btn-secondary" id="kbmn-show-highscores-end" type="button">🏆 BESTENLISTE</button>
+        <p style="margin-top: 15px;">
+            <a class="link" href="https://jeff-dich.de/games/kein-bier-mit-nazis/wir-muessen-reden/" target="_blank" rel="noopener">
+                Mehr darüber erfahren!
+            </a>
+        </p>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    var root = document.getElementById("kbmn");
+    if (!root) { return; }
+
+    // ==================== MEDIEN ====================
+    // Basis-Pfad und Schriftart sind über data-Attribute konfigurierbar,
+    // damit dieselbe Datei lokal, auf GitHub Pages und in WordPress läuft.
+    var MEDIA_BASE = root.dataset.mediaBase || "media/";
+    var FONT_URL = root.dataset.fontUrl || (MEDIA_BASE + "Alata-Regular.ttf");
+
+    var VIDEO_FILE = "Kneipe-2.mp4";
+
+    // Pro Sound mehrere Dateinamen: der erste abspielbare gewinnt.
+    // So funktioniert dieselbe Datei mit unterschiedlich benannten Beständen.
+    var SOUND_FILES = {
+        "music-bg": ["keinbiermitnazistrack_leiser.mp3", "keinbiermitnazistrack.mp3"],
+        "refuse":   ["jeff-dich.mp3"],
+        "discuss":  ["click1.mp3", "blabla.mp3"],
+        "toast":    ["glasklingen.mp3", "prost.mp3"],
+        "fail":     ["fehler.mp3"],
+        "win":      ["victory.mp3", "gewonnen.mp3"],
+        "loss":     ["gameover.mp3"]
+    };
+
+    // ==================== KONFIGURATION ====================
+    var DIFFICULTY_LEVELS = {
+        easy: {
+            name: "Leicht",
+            initialTime: 90,
+            spawnInterval: { min: 3000, max: 5000 },
+            guestSpeed: { min: 0.8, max: 1.5 },
+            guestTypes: { nazi: 0.20, problematic: 0.35, friend: 0.45 },
+            pointsPerCorrect: 20,
+            haltungLossWrongAction: 15,
+            haltungLossIgnoredNazi: 10
+        },
+        medium: {
+            name: "Mittel",
+            initialTime: 60,
+            spawnInterval: { min: 2200, max: 4000 },
+            guestSpeed: { min: 1.1, max: 2.6 },
+            guestTypes: { nazi: 0.25, problematic: 0.35, friend: 0.40 },
+            pointsPerCorrect: 25,
+            haltungLossWrongAction: 20,
+            haltungLossIgnoredNazi: 15
+        },
+        hard: {
+            name: "Schwer",
+            initialTime: 45,
+            spawnInterval: { min: 1500, max: 3000 },
+            guestSpeed: { min: 1.5, max: 3.0 },
+            guestTypes: { nazi: 0.35, problematic: 0.30, friend: 0.35 },
+            pointsPerCorrect: 30,
+            haltungLossWrongAction: 25,
+            haltungLossIgnoredNazi: 20
+        }
+    };
+
+    var CONFIG = {
+        INITIAL_HALTUNG: 100,
+        WIN_CONDITION: { haltung: 40, points: 300 },
+        INTERACTION_ZONE: { start: 0.25, end: 0.85 },
+        COUNTDOWN_BLINK_THRESHOLD: 10,
+        MAX_HIGHSCORES: 5,
+        // Referenz-Bildrate: Geschwindigkeiten sind als "Pixel pro Frame bei
+        // 60 fps" definiert und werden über die Delta-Zeit normalisiert.
+        REFERENCE_FPS: 60,
+        MAX_DELTA: 0.05
+    };
+
+    // Canvas versteht keine CSS-Variablen – deshalb echte Farbwerte.
+    var PALETTE = {
+        light: {
+            darkgreen: "#002808", yellow: "#e9b628", purple: "#8300e9",
+            red: "#e42441", green: "#4caf50", white: "#ffffff",
+            tresen: "#5d4037", tresenLight: "#8d6e63", tresenDark: "#6d4c41",
+            mugBody: "rgba(255, 255, 255, 0.22)", beer: "#f5b301", foam: "#fff8e1"
+        },
+        dark: {
+            darkgreen: "#000000", yellow: "#d4af37", purple: "#9370db",
+            red: "#c62828", green: "#388e3c", white: "#e0e0e0",
+            tresen: "#3e2723", tresenLight: "#6d4c41", tresenDark: "#4e342e",
+            mugBody: "rgba(255, 255, 255, 0.16)", beer: "#c99700", foam: "#e8e0c8"
+        }
+    };
+
+    var typeEmoji = { nazi: "💢", problematic: "🤔", friend: "😊" };
+    var actionEmoji = { refuse: "🛑", discuss: "💬", toast: "🍻" };
+    var typeColorKey = { nazi: "red", problematic: "yellow", friend: "purple" };
+    var typeAvatar = { nazi: "❌", problematic: "⚠️", friend: "✅" };
+
+    var quotesPool = {
+        nazi: [
+            "Deutschland den Deutschen!", "Überfremdung stoppen!", "Lügenpresse!",
+            "Volksverräter!", "Umvolkung!", "Echte Deutsche!", "Reinheit bewahren!",
+            "Die gehören nicht hierher!", "Zurück in eure Heimat!", "Remigration jetzt!",
+            "Nationale Reinheit!", "Asylanten raus!", "Wir sind das Volk!"
+        ],
+        problematic: [
+            "Das wird man ja wohl noch sagen dürfen!", "Früher war alles besser!",
+            "Die da oben...", "Wir schaffen das nicht!", "Heimat bewahren!",
+            "Unsere Kultur schützen!", "Ich bin ja kein Rassist, aber...",
+            "Man muss auch mal Klartext reden!", "Politisch korrekt sein nervt!",
+            "Nicht alle, aber viele...", "Die Anderen!", "Echte Probleme ansprechen!",
+            "Gesunder Menschenverstand!", "Natürliche Ordnung!", "Wir zuerst!",
+            "Grenzen dicht!", "Besorgte Bürger!", "Nationale Identität!",
+            "Tradition erhalten!", "Das Volk entscheidet!"
+        ],
+        friend: [
+            "Vielfalt bereichert!", "Gleiche Rechte für alle!", "Gemeinsam sind wir stark!",
+            "Respekt verbindet!", "Menschenrechte sind unteilbar!",
+            "Demokratie lebt von Teilhabe!", "Wir lassen niemanden zurück!",
+            "Alle gehören dazu!", "Zusammenhalt statt Ausgrenzung!", "Offenheit leben!",
+            "Solidarität zeigen!", "Miteinander reden!", "Jede Stimme zählt!",
+            "Menschenwürde achten!", "Brücken bauen, keine Mauern!",
+            "Demokratie ist Vielfalt!", "Respekt macht stark!", "Toleranz leben!",
+            "Unterschiede machen uns reicher!", "Prost!"
+        ]
+    };
+
+    // ==================== DOM ====================
+    function $(id) { return root.querySelector("#kbmn-" + id); }
+
+    var el = {
+        canvas: $("canvas"),
+        video: $("bg-video"),
+        score: $("score"),
+        points: $("points"),
+        timer: $("timer"),
+        haltungBar: $("haltung-bar"),
+        startScreen: $("start-screen"),
+        instrScreen: $("instr-screen"),
+        pauseScreen: $("pause-screen"),
+        endScreen: $("end-screen"),
+        highscoreOverlay: $("highscore-overlay"),
+        highscoreBody: $("highscore-body"),
+        mistakesContainer: $("mistakes-container"),
+        mistakesContent: $("mistakes-content"),
+        endTitle: $("end-title"),
+        endSmiley: $("end-smiley"),
+        endStats: $("end-stats"),
+        endText: $("end-text"),
+        nameInputContainer: $("name-input-container"),
+        playerName: $("player-name"),
+        soundToggle: $("sound-toggle"),
+        darkModeToggle: $("dark-mode-toggle"),
+        fullscreenToggle: $("fullscreen-toggle")
+    };
+
+    var ctx = el.canvas.getContext("2d");
+    if (!ctx) {
+        el.startScreen.textContent =
+            "Dein Browser unterstützt kein Canvas. Bitte nutze einen aktuellen Browser.";
+        return;
+    }
+
+    // ==================== SPEICHER (fehlertolerant) ====================
+    // In privaten Fenstern oder sandboxed iframes wirft localStorage.
+    var store = {
+        get: function (key) {
+            try { return window.localStorage.getItem(key); } catch (e) { return null; }
+        },
+        set: function (key, value) {
+            try { window.localStorage.setItem(key, value); } catch (e) { /* ignorieren */ }
+        }
+    };
+
+    // ==================== STATUS ====================
+    var Game = {
+        width: 0,
+        height: 0,
+        haltung: CONFIG.INITIAL_HALTUNG,
+        points: 0,
+        timeLeft: DIFFICULTY_LEVELS.medium.initialTime,
+        running: false,
+        paused: false,
+        difficulty: "medium",
+        guests: [],
+        mistakes: [],
+        effects: [],
+        particles: [],
+        mugState: "idle",
+        mugTimer: 0,
+        spawnCountdown: 0,
+        secondAccumulator: 0,
+        lastFrame: 0,
+        rafId: 0,
+        soundEnabled: true,
+        darkMode: false
+    };
+
+    function palette() { return Game.darkMode ? PALETTE.dark : PALETTE.light; }
+    function difficulty() { return DIFFICULTY_LEVELS[Game.difficulty]; }
+    function rand(min, max) { return min + Math.random() * (max - min); }
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+    // ==================== MEDIEN LADEN ====================
+    function initFont() {
+        if (!window.FontFace || !document.fonts) { return; }
+        try {
+            var face = new FontFace("Alata-Regular", 'url("' + FONT_URL + '")');
+            face.load().then(function (loaded) {
+                document.fonts.add(loaded);
+            }).catch(function () { /* Systemschrift genügt */ });
+        } catch (e) { /* Systemschrift genügt */ }
+    }
+
+    function initVideo() {
+        var source = document.createElement("source");
+        source.src = MEDIA_BASE + VIDEO_FILE;
+        source.type = "video/mp4";
+        el.video.appendChild(source);
+        // Fehlt das Video, bleibt der dunkelgrüne Hintergrund stehen.
+        el.video.addEventListener("error", function () { el.video.style.display = "none"; }, true);
+        el.video.load();
+        var playAttempt = el.video.play();
+        if (playAttempt && playAttempt.catch) { playAttempt.catch(function () {}); }
+    }
+
+    var sounds = {};
+
+    function initSounds() {
+        Object.keys(SOUND_FILES).forEach(function (key) {
+            var audio = document.createElement("audio");
+            audio.preload = "none";
+            if (key === "music-bg") {
+                audio.loop = true;
+                audio.volume = 0.35;
+            }
+            SOUND_FILES[key].forEach(function (file) {
+                var source = document.createElement("source");
+                source.src = MEDIA_BASE + file;
+                source.type = "audio/mpeg";
+                audio.appendChild(source);
+            });
+            audio.load();
+            sounds[key] = audio;
+        });
+    }
+
+    function playSound(key) {
+        if (!Game.soundEnabled) { return; }
+        var audio = sounds[key];
+        if (!audio) { return; }
+        try {
+            audio.currentTime = 0;
+            var attempt = audio.play();
+            if (attempt && attempt.catch) { attempt.catch(function () {}); }
+        } catch (e) { /* Ton ist optional */ }
+    }
+
+    function stopMusic() {
+        var music = sounds["music-bg"];
+        if (music) { music.pause(); }
+    }
+
+    function startMusic() {
+        if (!Game.soundEnabled) { return; }
+        var music = sounds["music-bg"];
+        if (!music) { return; }
+        var attempt = music.play();
+        if (attempt && attempt.catch) { attempt.catch(function () {}); }
+    }
+
+    // ==================== GRÖSSE ====================
+    function resize() {
+        var rect = root.getBoundingClientRect();
+        Game.width = Math.max(1, Math.round(rect.width));
+        Game.height = Math.max(1, Math.round(rect.height));
+
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        el.canvas.width = Math.round(Game.width * dpr);
+        el.canvas.height = Math.round(Game.height * dpr);
+        // Größe zurücksetzen löscht die Transformation – daher danach setzen.
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (!Game.running || Game.paused) { render(); }
+    }
+
+    if (window.ResizeObserver) {
+        new ResizeObserver(resize).observe(root);
+    } else {
+        window.addEventListener("resize", resize);
+    }
+
+    // ==================== EFFEKTE & PARTIKEL ====================
+    function Effect(x, y, text, isScore, color) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.isScore = !!isScore;
+        this.color = color || "#ffffff";
+        this.alpha = 1;
+        this.life = 1;
+        this.vy = this.isScore ? -180 : -300;
+        this.vx = rand(-120, 120);
+    }
+
+    Effect.prototype.update = function (dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.life -= dt * 1.2;
+        this.alpha = Math.max(0, this.life);
+    };
+
+    Effect.prototype.draw = function () {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.font = (this.isScore ? "bold 34px " : "46px ") + "'Alata-Regular', sans-serif";
+        ctx.fillStyle = this.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.restore();
+    };
+
+    function Particle(x, y, type, color) {
+        this.x = x;
+        this.y = y;
+        this.type = type;
+        this.color = color;
+        this.size = rand(6, 13);
+        this.vx = rand(-140, 140);
+        this.vy = rand(-330, -110);
+        this.life = 1;
+        this.rotation = 0;
+        this.spin = rand(-6, 6);
+    }
+
+    Particle.prototype.update = function (dt) {
+        this.vy += 620 * dt; // Schwerkraft
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.rotation += this.spin * dt;
+        this.life -= dt;
+    };
+
+    Particle.prototype.draw = function () {
+        var s = Math.max(0, this.life);
+        ctx.save();
+        ctx.globalAlpha = s;
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.scale(s, s);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+
+        if (this.type === "star") {
+            for (var i = 0; i < 10; i++) {
+                var radius = (i % 2 === 0) ? this.size : this.size * 0.45;
+                var angle = (i * Math.PI) / 5 - Math.PI / 2;
+                var px = Math.cos(angle) * radius;
+                var py = Math.sin(angle) * radius;
+                if (i === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
+            }
+            ctx.closePath();
+        } else if (this.type === "heart") {
+            var h = this.size;
+            ctx.moveTo(0, h * 0.75);
+            ctx.bezierCurveTo(-h * 1.5, -h * 0.2, -h * 0.5, -h * 1.1, 0, -h * 0.35);
+            ctx.bezierCurveTo(h * 0.5, -h * 1.1, h * 1.5, -h * 0.2, 0, h * 0.75);
+        } else {
+            ctx.arc(0, 0, this.size * 0.5, 0, Math.PI * 2);
+        }
+
+        ctx.fill();
+        ctx.restore();
+    };
+
+    function spawnParticles(x, y, kind, count) {
+        var color = kind === "correct" ? "#ffd700" : (kind === "wrong" ? "#ff6347" : "#ffffff");
+        var type = kind === "correct" ? "star" : (kind === "wrong" ? "spark" : "heart");
+        for (var i = 0; i < count; i++) {
+            Game.particles.push(new Particle(x, y, type, color));
+        }
+    }
+
+    // ==================== GAST ====================
+    function Guest() {
+        var r = Math.random();
+        var diff = difficulty();
+        var types = diff.guestTypes;
+
+        this.type = r < types.nazi
+            ? "nazi"
+            : (r < types.nazi + types.problematic ? "problematic" : "friend");
+
+        this.y = -Game.height * 0.2;
+        // Pixel pro Sekunde (unabhängig von der Bildwiederholrate).
+        this.speed = (Game.height / 800) * rand(diff.guestSpeed.min, diff.guestSpeed.max) * CONFIG.REFERENCE_FPS;
+        this.interacted = false;
+        this.wobblePhase = Math.random() * Math.PI * 2;
+        this.wobbleSpeed = rand(1.5, 4.5);
+        this.wobbleOffset = 0;
+
+        var pool = quotesPool[this.type];
+        this.quote = pool[Math.floor(Math.random() * pool.length)];
+        this.avatarEmoji = typeAvatar[this.type];
+    }
+
+    Guest.prototype.update = function (dt) {
+        this.y += this.speed * dt;
+        this.wobblePhase += this.wobbleSpeed * dt;
+        this.wobbleOffset = Math.sin(this.wobblePhase) * 3;
+    };
+
+    Guest.prototype.draw = function () {
+        var colors = palette();
+        var color = colors[typeColorKey[this.type]];
+        var centerX = Game.width / 2 + this.wobbleOffset;
+        var avatarSize = Math.max(46, Math.min(74, Game.height * 0.08));
+        var avatarY = this.y;
+        var textY = avatarY + avatarSize * 0.75 + 22;
+
+        // Schein hinter dem Avatar
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = color;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(centerX, avatarY, avatarSize / 2 + 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Avatar
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(centerX, avatarY, avatarSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = colors.white;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.font = "bold " + Math.round(avatarSize * 0.55) + "px 'Alata-Regular', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = this.type === "problematic" ? colors.darkgreen : colors.white;
+        ctx.fillText(this.avatarEmoji, centerX, avatarY + 1);
+        ctx.restore();
+
+        // Spruch
+        var fontSize = Math.max(15, Math.min(24, Game.height / 35));
+        ctx.save();
+        ctx.font = "bold " + Math.round(fontSize) + "px 'Alata-Regular', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        var maxWidth = Game.width - 30;
+        var text = this.quote;
+        var textWidth = ctx.measureText(text).width;
+        while (textWidth > maxWidth && text.length > 4) {
+            text = text.slice(0, -2);
+            textWidth = ctx.measureText(text + "…").width;
+        }
+        if (text !== this.quote) { text += "…"; }
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        roundRect(centerX - textWidth / 2 - 10, textY - fontSize * 0.9, textWidth + 20, fontSize * 1.8, 8);
+        ctx.fill();
+
+        ctx.fillStyle = colors.white;
+        ctx.shadowBlur = 4;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+        ctx.fillText(text, centerX, textY);
+        ctx.restore();
+    };
+
+    function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        if (ctx.roundRect) {
+            ctx.roundRect(x, y, w, h, r);
+            return;
+        }
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    // ==================== ZEICHNEN ====================
+    function drawTresen() {
+        var colors = palette();
+        var top = Game.height * CONFIG.INTERACTION_ZONE.start;
+        var height = Game.height * (CONFIG.INTERACTION_ZONE.end - CONFIG.INTERACTION_ZONE.start);
+
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = colors.tresen;
+        ctx.fillRect(0, top, Game.width, height);
+
+        // Holzmaserung
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = colors.tresenLight;
+        ctx.lineWidth = 1;
+        for (var i = 0; i < 10; i++) {
+            var y = top + (i * height) / 10 + Math.sin(i * 0.5) * 2;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(Game.width, y + Math.sin(i * 0.3) * 5);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = colors.tresenDark;
+        ctx.lineWidth = 0.5;
+        for (var j = 0; j < 20; j++) {
+            var x = (j * Game.width) / 20 + Math.sin(j * 0.7) * 3;
+            ctx.beginPath();
+            ctx.moveTo(x, top);
+            ctx.lineTo(x + Math.sin(j * 0.4) * 2, top + height);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // Zonengrenzen
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.moveTo(0, top);
+        ctx.lineTo(Game.width, top);
+        ctx.moveTo(0, top + height);
+        ctx.lineTo(Game.width, top + height);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawMug() {
+        var colors = palette();
+        // Der Krug steht rechts am Tresenrand, damit er die zentrierten
+        // Sprüche der Gäste nicht verdeckt.
+        var mugWidth = Math.min(96, Game.width * 0.2);
+        var mugHeight = mugWidth * 1.15;
+        var centerX = Game.width - mugWidth * 0.75;
+        var baseY = Game.height * CONFIG.INTERACTION_ZONE.end - 6;
+        var rotation = 0;
+
+        if (Game.mugTimer > 0) {
+            if (Game.mugState === "toast") { baseY -= Game.height * 0.05; rotation = -0.18; }
+            if (Game.mugState === "refuse") { centerX -= Game.width * 0.18; rotation = 0.22; }
+            if (Game.mugState === "discuss") { baseY += Math.sin(Game.mugTimer * 22) * 5; }
+        }
+
+        ctx.save();
+        ctx.translate(centerX, baseY);
+        ctx.rotate(rotation);
+
+        var left = -mugWidth / 2;
+        var top = -mugHeight;
+
+        // Henkel
+        ctx.strokeStyle = colors.mugBody;
+        ctx.lineWidth = Math.max(7, mugWidth * 0.11);
+        ctx.beginPath();
+        ctx.arc(left, top + mugHeight * 0.5, mugWidth * 0.27, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
+
+        // Glas
+        ctx.fillStyle = colors.mugBody;
+        roundRect(left, top, mugWidth, mugHeight, 8);
+        ctx.fill();
+
+        // Bier
+        ctx.fillStyle = colors.beer;
+        roundRect(left + 6, top + mugHeight * 0.26, mugWidth - 12, mugHeight * 0.7, 6);
+        ctx.fill();
+
+        // Schaum
+        ctx.fillStyle = colors.foam;
+        roundRect(left + 6, top + mugHeight * 0.1, mugWidth - 12, mugHeight * 0.22, 8);
+        ctx.fill();
+
+        // Glanz
+        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+        roundRect(left + mugWidth * 0.16, top + mugHeight * 0.3, mugWidth * 0.12, mugHeight * 0.5, 4);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+        ctx.lineWidth = 2;
+        roundRect(left, top, mugWidth, mugHeight, 8);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function render() {
+        ctx.clearRect(0, 0, Game.width, Game.height);
+        drawTresen();
+
+        var i;
+        // Krug vor den Gästen zeichnen: Sprüche bleiben immer lesbar.
+        drawMug();
+        for (i = 0; i < Game.guests.length; i++) { Game.guests[i].draw(); }
+        for (i = 0; i < Game.particles.length; i++) { Game.particles[i].draw(); }
+        for (i = 0; i < Game.effects.length; i++) { Game.effects[i].draw(); }
+    }
+
+    // ==================== HUD ====================
+    function updateHud() {
+        el.score.textContent = String(Math.round(Game.haltung));
+        el.points.textContent = String(Game.points);
+        el.timer.textContent = String(Math.max(0, Math.ceil(Game.timeLeft)));
+
+        var colors = palette();
+        el.haltungBar.style.width = clamp(Game.haltung, 0, 100) + "%";
+        if (Game.haltung > 70) {
+            el.haltungBar.style.background = "linear-gradient(90deg, " + colors.yellow + ", " + colors.green + ")";
+        } else if (Game.haltung > 30) {
+            el.haltungBar.style.background = "linear-gradient(90deg, " + colors.red + ", " + colors.yellow + ")";
+        } else {
+            el.haltungBar.style.background = colors.red;
+        }
+
+        var blink = Game.timeLeft <= CONFIG.COUNTDOWN_BLINK_THRESHOLD && Game.timeLeft > 0 && Game.running;
+        el.timer.classList.toggle("blinking", blink);
+    }
+
+    // ==================== BESTENLISTE ====================
+    function loadHighscores() {
+        try {
+            var saved = store.get("highscores");
+            var parsed = saved ? JSON.parse(saved) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveHighscores(scores) {
+        store.set("highscores", JSON.stringify(scores));
+    }
+
+    function addHighscore(name, points, haltung, diffKey) {
+        var scores = loadHighscores();
+        scores.push({
+            name: name || "Anonym",
+            points: points,
+            haltung: Math.round(haltung),
+            difficulty: DIFFICULTY_LEVELS[diffKey] ? DIFFICULTY_LEVELS[diffKey].name : "?",
+            date: new Date().toISOString()
+        });
+        scores.sort(function (a, b) {
+            if (b.points !== a.points) { return b.points - a.points; }
+            return b.haltung - a.haltung;
+        });
+        scores = scores.slice(0, CONFIG.MAX_HIGHSCORES);
+        saveHighscores(scores);
+        return scores;
+    }
+
+    function isHighscore(points, haltung) {
+        var scores = loadHighscores();
+        if (scores.length < CONFIG.MAX_HIGHSCORES) { return true; }
+        var lowest = scores[scores.length - 1];
+        if (points > lowest.points) { return true; }
+        return points === lowest.points && haltung > lowest.haltung;
+    }
+
+    function renderHighscores() {
+        var scores = loadHighscores();
+        el.highscoreBody.textContent = "";
+
+        if (scores.length === 0) {
+            var emptyRow = document.createElement("tr");
+            var emptyCell = document.createElement("td");
+            emptyCell.colSpan = 5;
+            emptyCell.style.textAlign = "center";
+            emptyCell.textContent = "Noch keine Einträge";
+            emptyRow.appendChild(emptyCell);
+            el.highscoreBody.appendChild(emptyRow);
+            return;
+        }
+
+        scores.forEach(function (score, index) {
+            var row = document.createElement("tr");
+            // textContent statt innerHTML: Spielernamen sind Nutzereingaben.
+            [
+                index + 1 + ".",
+                score.name || "Anonym",
+                String(score.points),
+                (score.haltung != null ? score.haltung : 0) + "%",
+                score.difficulty || "?"
+            ].forEach(function (value) {
+                var cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+            el.highscoreBody.appendChild(row);
+        });
+    }
+
+    // ==================== EINGABE ====================
+    function handleInput(action) {
+        if (!Game.running || Game.paused) { return; }
+
+        playSound(action);
+        Game.mugState = action;
+        Game.mugTimer = 0.25;
+
+        if (navigator.vibrate) {
+            try { navigator.vibrate(20); } catch (e) { /* optional */ }
+        }
+
+        // Effekt über dem gedrückten Button (Container-Koordinaten!)
+        var btn = root.querySelector("#kbmn-btn-" + action);
+        if (btn) {
+            var btnRect = btn.getBoundingClientRect();
+            var rootRect = root.getBoundingClientRect();
+            Game.effects.push(new Effect(
+                btnRect.left - rootRect.left + btnRect.width / 2,
+                btnRect.top - rootRect.top,
+                actionEmoji[action]
+            ));
+        }
+
+        var zoneStart = Game.height * CONFIG.INTERACTION_ZONE.start;
+        var zoneEnd = Game.height * CONFIG.INTERACTION_ZONE.end;
+
+        // Der am weitesten fortgeschrittene Gast in der Zone wird bedient.
+        var target = null;
+        Game.guests.forEach(function (guest) {
+            if (guest.interacted || guest.y <= zoneStart || guest.y >= zoneEnd) { return; }
+            if (!target || guest.y > target.y) { target = guest; }
+        });
+        if (!target) { return; }
+
+        target.interacted = true;
+        var diff = difficulty();
+        var colors = palette();
+        var correct = (action === "refuse" && target.type === "nazi") ||
+                      (action === "discuss" && target.type === "problematic") ||
+                      (action === "toast" && target.type === "friend");
+
+        if (correct) {
+            Game.points += diff.pointsPerCorrect;
+            Game.effects.push(new Effect(Game.width / 2, Game.height / 2, "+" + diff.pointsPerCorrect, true, colors.yellow));
+            spawnParticles(Game.width / 2, Game.height / 2, "correct", 8);
+        } else {
+            Game.haltung = clamp(Game.haltung - diff.haltungLossWrongAction, 0, 100);
+            playSound("fail");
+            Game.effects.push(new Effect(Game.width / 2, Game.height / 2, "-" + diff.haltungLossWrongAction + "%", true, colors.red));
+            Game.mistakes.push({ q: target.quote, t: target.type });
+            spawnParticles(Game.width / 2, Game.height / 2, "wrong", 6);
+        }
+
+        updateHud();
+        if (Game.haltung <= 0) { endGame(); }
+    }
+
+    // ==================== SPIELSCHLEIFE ====================
+    function scheduleNextSpawn() {
+        var diff = difficulty();
+        Game.spawnCountdown = rand(diff.spawnInterval.min, diff.spawnInterval.max) / 1000;
+    }
+
+    function update(dt) {
+        var diff = difficulty();
+        var colors = palette();
+        var i;
+
+        // Uhr
+        Game.timeLeft -= dt;
+        Game.secondAccumulator += dt;
+        if (Game.secondAccumulator >= 0.2) {
+            Game.secondAccumulator = 0;
+            updateHud();
+        }
+        if (Game.timeLeft <= 0) {
+            Game.timeLeft = 0;
+            endGame();
+            return;
+        }
+
+        // Nachschub
+        Game.spawnCountdown -= dt;
+        if (Game.spawnCountdown <= 0) {
+            Game.guests.push(new Guest());
+            scheduleNextSpawn();
+        }
+
+        // Gäste
+        for (i = Game.guests.length - 1; i >= 0; i--) {
+            var guest = Game.guests[i];
+            guest.update(dt);
+            if (guest.y > Game.height + 60) {
+                if (!guest.interacted && guest.type === "nazi") {
+                    Game.haltung = clamp(Game.haltung - diff.haltungLossIgnoredNazi, 0, 100);
+                    playSound("fail");
+                    Game.effects.push(new Effect(
+                        Game.width / 2, Game.height / 2,
+                        "-" + diff.haltungLossIgnoredNazi + "%", true, colors.red
+                    ));
+                    Game.mistakes.push({ q: guest.quote, t: "nazi" });
+                    updateHud();
+                }
+                Game.guests.splice(i, 1);
+            }
+        }
+
+        if (Game.haltung <= 0) { endGame(); return; }
+
+        // Krug
+        if (Game.mugTimer > 0) {
+            Game.mugTimer -= dt;
+            if (Game.mugTimer <= 0) { Game.mugState = "idle"; }
+        }
+
+        // Partikel & Effekte
+        for (i = Game.particles.length - 1; i >= 0; i--) {
+            Game.particles[i].update(dt);
+            if (Game.particles[i].life <= 0) { Game.particles.splice(i, 1); }
+        }
+        for (i = Game.effects.length - 1; i >= 0; i--) {
+            Game.effects[i].update(dt);
+            if (Game.effects[i].life <= 0) { Game.effects.splice(i, 1); }
+        }
+    }
+
+    function loop(timestamp) {
+        Game.rafId = 0;
+        if (!Game.running || Game.paused) { return; }
+
+        var dt = Game.lastFrame ? (timestamp - Game.lastFrame) / 1000 : 1 / CONFIG.REFERENCE_FPS;
+        Game.lastFrame = timestamp;
+        // Nach einem Tab-Wechsel kann dt sehr groß sein – begrenzen.
+        dt = Math.min(dt, CONFIG.MAX_DELTA);
+
+        update(dt);
+        if (Game.running && !Game.paused) {
+            render();
+            Game.rafId = window.requestAnimationFrame(loop);
+        }
+    }
+
+    function startLoop() {
+        if (Game.rafId) { return; }
+        Game.lastFrame = 0;
+        Game.rafId = window.requestAnimationFrame(loop);
+    }
+
+    function stopLoop() {
+        if (Game.rafId) {
+            window.cancelAnimationFrame(Game.rafId);
+            Game.rafId = 0;
+        }
+    }
+
+    // ==================== SPIELSTEUERUNG ====================
+    function resetGame() {
+        var diff = difficulty();
+        Game.haltung = CONFIG.INITIAL_HALTUNG;
+        Game.points = 0;
+        Game.timeLeft = diff.initialTime;
+        Game.running = false;
+        Game.paused = false;
+        root.classList.remove("playing");
+        Game.mugState = "idle";
+        Game.mugTimer = 0;
+        Game.guests = [];
+        Game.mistakes = [];
+        Game.effects = [];
+        Game.particles = [];
+        Game.secondAccumulator = 0;
+        stopLoop();
+        stopMusic();
+        updateHud();
+        render();
+    }
+
+    function startGame() {
+        hideAllOverlays();
+        resetGame();
+        Game.running = true;
+        root.classList.add("playing");
+        scheduleNextSpawn();
+        startMusic();
+        updateHud();
+        startLoop();
+    }
+
+    function endGame() {
+        if (!Game.running) { return; }
+        Game.running = false;
+        Game.paused = false;
+        root.classList.remove("playing");
+        stopLoop();
+        stopMusic();
+        render();
+
+        var win = Game.haltung > CONFIG.WIN_CONDITION.haltung && Game.points > CONFIG.WIN_CONDITION.points;
+
+        el.endTitle.textContent = win ? "Haltung bewahrt!" : "Auswertung";
+        el.endSmiley.textContent = win ? "😃" : "😢";
+        el.endText.textContent = win
+            ? "Haltung bewiesen! Du bist ein*e echte*r Tresen-Held*in!"
+            : "Naja, das geht besser! Versuche es nochmal!";
+        el.endStats.textContent = Game.points + " Punkte | " + Math.round(Game.haltung) + "% Haltung | " + difficulty().name;
+
+        playSound(win ? "win" : "loss");
+
+        if (Game.mistakes.length > 0) {
+            el.mistakesContainer.classList.remove("hidden");
+            el.mistakesContent.textContent = "";
+            Game.mistakes.forEach(function (mistake) {
+                var line = document.createElement("div");
+                line.textContent = "„" + mistake.q + "“ → " + typeEmoji[mistake.t];
+                el.mistakesContent.appendChild(line);
+            });
+        } else {
+            el.mistakesContainer.classList.add("hidden");
+        }
+
+        if (isHighscore(Game.points, Game.haltung)) {
+            el.nameInputContainer.classList.remove("hidden");
+            el.playerName.value = "";
+        } else {
+            el.nameInputContainer.classList.add("hidden");
+        }
+
+        el.endScreen.classList.remove("hidden");
+        updateHud();
+    }
+
+    function setPaused(paused) {
+        if (!Game.running || Game.paused === paused) { return; }
+        Game.paused = paused;
+        if (paused) {
+            stopLoop();
+            stopMusic();
+            el.pauseScreen.classList.remove("hidden");
+        } else {
+            el.pauseScreen.classList.add("hidden");
+            startMusic();
+            startLoop();
+        }
+    }
+
+    function hideAllOverlays() {
+        [el.startScreen, el.instrScreen, el.endScreen, el.highscoreOverlay, el.pauseScreen]
+            .forEach(function (overlay) { overlay.classList.add("hidden"); });
+    }
+
+    function setDifficulty(key) {
+        if (!DIFFICULTY_LEVELS[key]) { return; }
+        Game.difficulty = key;
+        Game.timeLeft = DIFFICULTY_LEVELS[key].initialTime;
+        ["easy", "medium", "hard"].forEach(function (name) {
+            $("diff-" + name).classList.toggle("active", name === key);
+        });
+        store.set("difficulty", key);
+        updateHud();
+    }
+
+    // ==================== EINSTELLUNGEN ====================
+    function setSound(enabled) {
+        Game.soundEnabled = enabled;
+        el.soundToggle.textContent = enabled ? "🔊" : "🔇";
+        el.soundToggle.setAttribute("aria-pressed", String(!enabled));
+        store.set("soundEnabled", String(enabled));
+        if (enabled && Game.running && !Game.paused) { startMusic(); } else { stopMusic(); }
+    }
+
+    function setDarkMode(enabled) {
+        Game.darkMode = enabled;
+        root.classList.toggle("dark-mode", enabled);
+        el.darkModeToggle.textContent = enabled ? "☀️" : "🌙";
+        el.darkModeToggle.setAttribute("aria-pressed", String(enabled));
+        store.set("darkMode", String(enabled));
+        updateHud();
+        render();
+    }
+
+    // ==================== EVENTS ====================
+    ["refuse", "discuss", "toast"].forEach(function (action) {
+        var btn = root.querySelector("#kbmn-btn-" + action);
+        btn.addEventListener("pointerdown", function (event) {
+            event.preventDefault();
+            handleInput(action);
+        });
+        btn.addEventListener("click", function (event) {
+            // Nur Tastatur-"Klicks" (Enter/Leertaste) auswerten,
+            // Pointer-Eingaben laufen bereits über pointerdown.
+            if (event.detail === 0) { handleInput(action); }
+        });
+    });
+
+    document.addEventListener("keydown", function (event) {
+        // Eingabefelder (auch außerhalb des Spiels) nie stören.
+        var tag = event.target && event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" ||
+            (event.target && event.target.isContentEditable)) { return; }
+
+        if (event.key === "1" || event.key === "2" || event.key === "3") {
+            if (!Game.running || Game.paused) { return; }
+            event.preventDefault();
+            handleInput({ "1": "refuse", "2": "discuss", "3": "toast" }[event.key]);
+            return;
+        }
+
+        if (event.key === " " || event.key === "Escape") {
+            if (!Game.running) { return; }
+            event.preventDefault();
+            setPaused(!Game.paused);
+        }
+    });
+
+    el.playerName.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            saveCurrentScore();
+        }
+    });
+
+    $("diff-easy").addEventListener("click", function () { setDifficulty("easy"); playSound("toast"); });
+    $("diff-medium").addEventListener("click", function () { setDifficulty("medium"); playSound("toast"); });
+    $("diff-hard").addEventListener("click", function () { setDifficulty("hard"); playSound("toast"); });
+
+    $("to-instr-btn").addEventListener("click", function () {
+        el.startScreen.classList.add("hidden");
+        el.instrScreen.classList.remove("hidden");
+    });
+
+    $("back-to-start").addEventListener("click", function () {
+        el.instrScreen.classList.add("hidden");
+        el.startScreen.classList.remove("hidden");
+    });
+
+    $("start-btn").addEventListener("click", startGame);
+    $("restart-btn").addEventListener("click", startGame);
+    $("resume-btn").addEventListener("click", function () { setPaused(false); });
+
+    // Merkt sich, zu welchem Bildschirm "ZURÜCK" führt.
+    var highscoreReturn = el.startScreen;
+
+    function openHighscores(returnTo) {
+        highscoreReturn = returnTo;
+        returnTo.classList.add("hidden");
+        renderHighscores();
+        el.highscoreOverlay.classList.remove("hidden");
+    }
+
+    $("show-highscores").addEventListener("click", function () { openHighscores(el.startScreen); });
+    $("show-highscores-end").addEventListener("click", function () { openHighscores(el.endScreen); });
+
+    $("close-highscores").addEventListener("click", function () {
+        el.highscoreOverlay.classList.add("hidden");
+        highscoreReturn.classList.remove("hidden");
+    });
+
+    function saveCurrentScore() {
+        var name = (el.playerName.value || "").trim() || "Anonym";
+        addHighscore(name, Game.points, Game.haltung, Game.difficulty);
+        el.nameInputContainer.classList.add("hidden");
+        openHighscores(el.endScreen);
+    }
+
+    $("save-highscore").addEventListener("click", saveCurrentScore);
+
+    el.soundToggle.addEventListener("click", function () { setSound(!Game.soundEnabled); });
+    el.darkModeToggle.addEventListener("click", function () { setDarkMode(!Game.darkMode); });
+
+    // Vollbild nur anbieten, wenn der Browser es unterstützt.
+    if (root.requestFullscreen || root.webkitRequestFullscreen) {
+        el.fullscreenToggle.classList.remove("hidden");
+        el.fullscreenToggle.addEventListener("click", function () {
+            var fsElement = document.fullscreenElement || document.webkitFullscreenElement;
+            try {
+                if (fsElement) {
+                    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+                } else {
+                    (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+                }
+            } catch (e) { /* optional */ }
+        });
+    }
+
+    // Pausieren, wenn der Tab in den Hintergrund geht.
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { setPaused(true); }
+    });
+
+    // ==================== START ====================
+    initFont();
+    initVideo();
+    initSounds();
+
+    setSound(store.get("soundEnabled") !== "false");
+    setDarkMode(store.get("darkMode") === "true");
+    setDifficulty(store.get("difficulty") || "medium");
+
+    resize();
+    updateHud();
+    renderHighscores();
+    render();
+})();
+</script>
