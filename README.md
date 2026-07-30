@@ -70,11 +70,7 @@
 
 ## 📸 **Screenshots**
 
-| **Startbildschirm** | **Spielbildschirm** | **Endbildschirm** |
-|---------------------|--------------------|------------------|
-| ![Startbildschirm](https://via.placeholder.com/300x600/002808/FFFFFF?text=Kein+Bier+mit+Nazis) | ![Spielbildschirm](https://via.placeholder.com/300x600/002808/FFFFFF?text=Spiel+L%C3%A4uft) | ![Endbildschirm](https://via.placeholder.com/300x600/002808/FFFFFF?text=Highscore) |
-
-*(Screenshots werden bald hinzugefügt!)*
+*(Screenshots werden noch ergänzt.)*
 
 ---
 
@@ -106,7 +102,20 @@
 3. **Im Browser öffnen**: [http://localhost:8000](http://localhost:8000)
 
 ### **Option 3: GitHub Pages**
-- **Live-Demo**: [Hier klicken](https://daimpad.github.io/thekenspiel/) *(wird bald aktiviert!)*
+- **Live-Demo**: [Hier klicken](https://daimpad.github.io/thekenspiel/)
+- Wird bei jedem Push auf `main` automatisch deployed (siehe `.github/workflows/`).
+
+### **Option 4: WordPress**
+Siehe [WORDPRESS_GUIDE.md](WORDPRESS_GUIDE.md). Kurz:
+```bash
+node tools/build-wordpress.mjs
+```
+erzeugt `index.wordpress.html` (für die iFrame-Einbindung) und
+`embed.wordpress.html` (für den Custom-HTML-Block).
+
+> **Hinweis:** `index.html` direkt per Doppelklick zu öffnen (`file://`) funktioniert,
+> aber die Schriftart wird von Browsern dann wegen CORS blockiert. Für den
+> vollen Eindruck einen lokalen Server nutzen (Option 2).
 
 ---
 
@@ -122,7 +131,10 @@
 | **Page Visibility API** | Spiel pausieren bei Tab-Wechsel | – |
 | **Vibration API** | Mobile Feedback | – |
 
-**✅ Keine externen Abhängigkeiten!** (Außer Medien von [jeff-dich.de](https://jeff-dich.de/))
+**✅ Keine externen Abhängigkeiten, kein Build-Schritt fürs Spiel.**
+Alles steckt in `index.html`. Medien liegen in `media/` und sind über die
+Attribute `data-media-base` / `data-font-url` am `<div id="kbmn">` umkonfigurierbar.
+Fehlen Medien, läuft das Spiel trotzdem (ohne Video/Ton, mit Systemschrift).
 
 ---
 
@@ -130,11 +142,20 @@
 
 ```
 thekenspiel/
-├── index.html          # Hauptdatei (HTML + CSS + JS)
-├── graphics.js         # Grafik-Funktionen (Partikel, Animationen)
-├── README.md           # Projekt-Dokumentation (diese Datei)
-└── LICENSE             # Lizenz (MIT)
+├── index.html                  # Quelle: Spiel komplett (HTML + CSS + JS)
+├── index.wordpress.html        # generiert: Standalone-Doku für iFrame-Einbindung
+├── embed.wordpress.html        # generiert: Snippet für den Custom-HTML-Block
+├── tools/
+│   └── build-wordpress.mjs     # erzeugt die beiden WordPress-Dateien
+├── media/                      # Video, Sounds, Schriftart
+├── WORDPRESS_GUIDE.md          # WordPress-Einbindung
+├── README.md                   # Projekt-Dokumentation (diese Datei)
+└── LICENSE                     # Lizenz (MIT)
 ```
+
+> **`index.html` ist die einzige Quelle.** Die beiden `*.wordpress.html` werden mit
+> `node tools/build-wordpress.mjs` daraus erzeugt und sollten nicht direkt
+> bearbeitet werden.
 
 ---
 
@@ -145,9 +166,10 @@ thekenspiel/
 | **Ablehnen (🛑)** | `1` | Linker Button |
 | **Diskutieren (💬)** | `2` | Mittlerer Button |
 | **Anstoßen (🍻)** | `3` | Rechter Button |
+| **Pause** | `Leertaste` oder `Esc` | – |
 | **Sound an/aus** | – | 🔊/🔇 Button (oben rechts) |
 | **Dark Mode** | – | 🌙/☀️ Button (oben rechts) |
-| **Pause** | `Leertaste` | – |
+| **Vollbild** | – | ⛶ Button (oben rechts) |
 
 ---
 
