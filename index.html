@@ -6,15 +6,15 @@
     <title>Kein Bier mit Nazis</title>
     
     <!-- Preload kritische Ressourcen -->
-    <link rel="preload" href="https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="https://jeff-dich.de/wp-content/uploads/Kneipe-2.mp4" as="video" type="video/mp4">
-    <link rel="preload" href="https://jeff-dich.de/wp-content/uploads/keinbiermitnazistrack_leiser.mp3" as="audio" type="audio/mpeg">
+    <link rel="preload" href="Media/fonts/Alata-Regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="Media/video/Kneipe-2.mp4" as="video" type="video/mp4">
+    <link rel="preload" href="Media/audio/keinbiermitnazistrack_leiser.mp3" as="audio" type="audio/mpeg">
     
     <style>
         /* Font Definition */
         @font-face {
             font-family: 'Alata-Regular';
-            src: url('https://jeff-dich.de/wp-content/uploads/et-fonts/Alata-Regular.ttf') format('truetype');
+            src: url('Media/fonts/Alata-Regular.ttf') format('truetype');
             font-display: swap;
         }
 
@@ -525,17 +525,17 @@
     <div id="tresen"></div>
     
     <video id="bg-video" autoplay loop muted playsinline>
-        <source src="https://jeff-dich.de/wp-content/uploads/Kneipe-2.mp4" type="video/mp4">
+        <source src="Media/video/Kneipe-2.mp4" type="video/mp4">
     </video>
 
     <!-- Audio-Elemente mit ARIA-Labels -->
-    <audio id="music-bg" src="https://jeff-dich.de/wp-content/uploads/keinbiermitnazistrack_leiser.mp3" loop aria-label="Hintergrundmusik"></audio>
-    <audio id="snd-refuse" src="https://jeff-dich.de/wp-content/uploads/jeff-dich.mp3" aria-label="Sound für Ablehnung"></audio>
-    <audio id="snd-discuss" src="https://jeff-dich.de/wp-content/uploads/blabla.mp3" aria-label="Sound für Diskussion"></audio>
-    <audio id="snd-toast" src="https://jeff-dich.de/wp-content/uploads/prost.mp3" aria-label="Sound für Anstoßen"></audio>
-    <audio id="snd-fail" src="https://jeff-dich.de/wp-content/uploads/fehler.mp3" aria-label="Sound für Fehler"></audio>
-    <audio id="snd-win" src="https://jeff-dich.de/wp-content/uploads/gewonnen.mp3" aria-label="Sound für Sieg"></audio>
-    <audio id="snd-loss" src="https://jeff-dich.de/wp-content/uploads/gameover.mp3" aria-label="Sound für Niederlage"></audio>
+    <audio id="music-bg" src="Media/audio/keinbiermitnazistrack_leiser.mp3" loop aria-label="Hintergrundmusik"></audio>
+    <audio id="snd-refuse" src="Media/audio/jeff-dich.mp3" aria-label="Sound für Ablehnung"></audio>
+    <audio id="snd-discuss" src="Media/audio/blabla.mp3" aria-label="Sound für Diskussion"></audio>
+    <audio id="snd-toast" src="Media/audio/prost.mp3" aria-label="Sound für Anstoßen"></audio>
+    <audio id="snd-fail" src="Media/audio/fehler.mp3" aria-label="Sound für Fehler"></audio>
+    <audio id="snd-win" src="Media/audio/gewonnen.mp3" aria-label="Sound für Sieg"></audio>
+    <audio id="snd-loss" src="Media/audio/gameover.mp3" aria-label="Sound für Niederlage"></audio>
 
     <!-- Sound-Toggle-Button -->
     <button class="btn-sound" id="sound-toggle" aria-label="Sound an/aus">🔊</button>
